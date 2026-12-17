@@ -116,6 +116,7 @@ function refresh(){
     actions=overlay.actions(g);controls(layer,actions)
   }else if(playing){
     actions=scene.actions?.(g)||[]
+    if(actions.length===1&&actions[0][0]==='esc')actions=[['f',actions[0][1],actions[0][2]]]
     if(actions.length)controls(layer,actions)
     scene.refresh?.(g)
   }else actions=[]
@@ -258,7 +259,11 @@ function key(e){
   if(k==='m'){Sound.mute();ping(Sound.muted()?'Sound off':'Sound on');return}
   if(modal||!playing)return
   if(!overlay&&scene.key?.(g,k)){refresh();save();return}
-  if(k==='esc')pause()
+  if(k==='esc'){
+    const exit=scene.actions?.(g).find(a=>a[0]==='esc')
+    if(exit)return act(exit[2])
+    pause()
+  }
   if(k==='j')journal()
   if(k==='p'&&g.s.started)places()
 }
