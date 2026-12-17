@@ -1,6 +1,6 @@
 # Three Taps Across the Bay
 
-[Play the game](https://katherinebernstein.github.io/the-long-afternoon/) in a desktop browser.
+[Play the game](https://katherinebernstein.github.io/three-taps-across-the-bay/) in a desktop browser.
 
 Move with WASD or the arrow keys, turn with Q/E or by dragging, and press F or Space to interact. Progress saves in your browser on this site.
 
