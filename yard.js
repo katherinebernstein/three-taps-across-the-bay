@@ -27,9 +27,11 @@ function clear(){
 function age(g,event){
   return !event||g.s.reduced?1:clamp((g.t-event.t)/event.duration)
 }
+const inTransit=g=>age(g,step)<1||age(g,fold)<1
 const ease=t=>t*t*(3-2*t)
 function goal(g){
   const p=g.p
+  if(high(g)&&(p.at==='J'||p.at==='K'||g.s.stairs))p.rosa=true
   if(high(g))g.goal(p.at==='K'?1127:1104,p.at==='K'||g.s.stairs?undefined:1760)
   else if(p.at==='balcony')g.goal(1104)
   else g.goal(1104,1756)
@@ -71,21 +73,30 @@ function recovery(g){
   ])])
   return list
 }
-function camera(g){
-  return turn?mix(turn.from,g.p.viewpoint,ease(age(g,turn))):g.p.viewpoint
+function viewLimit(g,to){
+  if(stone(g))return clamp(to)
+  return g.p.wall?clamp(to,.22,1):clamp(to,0,.78)
 }
-function look(g,to){
+function camera(g){
+  const to=viewLimit(g,g.p.viewpoint)
+  return turn?mix(turn.from,to,ease(age(g,turn))):to
+}
+function look(g,to,walking=false){
   const from=camera(g)
-  g.p.viewpoint=clamp(to)
-  turn={from,t:g.t,duration:.25+.52*Math.abs(to-from)}
+  g.p.viewpoint=viewLimit(g,to)
+  const distance=Math.abs(g.p.viewpoint-from)
+  const duration=walking?.55*distance:.25+.52*distance
+  turn=duration?{from,t:g.t,duration}:null
   focus=null
+  return duration
 }
 function orbit(g){
   look(g,g.p.viewpoint>.7?0:g.p.viewpoint<.3?.5:1)
 }
 function drag(g,dx){
+  if(inTransit(g))return
   const side=g.p.viewpoint>.5
-  g.p.viewpoint=clamp(camera(g)-dx/760)
+  g.p.viewpoint=viewLimit(g,camera(g)-dx/760)
   turn=null;focus=null
   if(side!==(g.p.viewpoint>.5))g.refresh()
 }
@@ -126,22 +137,31 @@ function pull(g,wall){
     }
   }
 }
+function foothold(q){
+  return q===yard.rim?[q[0]-.30,q[1]+.30,q[2]]:q
+}
 function position(g){
   const p=g.p
   const a=points(g)[p.at]
   if(p.at==='cart')return cast(a,0)
-  return p.edge?edge(cast(a,p.wall),p.wall,p.edge):a
+  return p.edge?edge(cast(a,p.wall),p.wall,p.edge):foothold(a)
 }
-function travel(g,route){
+function travel(g,route,origin){
+  let delay=0
+  if(origin){
+    delay=look(g,g.p.wall,true)
+    if(light)delay=Math.max(delay,light.t+light.duration-g.t)
+  }
   const distances=[0]
   for(let i=1;i<route.length;i++)distances.push(distances[i-1]+length(route[i-1],route[i]))
   const total=distances.at(-1)
-  step={route,distances,total,t:g.t,duration:Math.min(1.42,.24+total*.115)}
-  g.sound.step(true)
+  step={route,origin,distances,total,t:g.t+delay,duration:Math.min(1.2,.21+total*.17)}
+  if(!delay)g.sound.step(true)
 }
 function travelPosition(g){
   const t=age(g,step)
   if(t>=1)return position(g)
+  if(g.t<step.t)return step.origin
   const {route,distances,total}=step
   const d=total*t
   const i=distances.findIndex(n=>n>d)
@@ -169,9 +189,9 @@ function goYard(g,to){
     return
   }
   snapshot(p)
-  const start=position(g),a=cast(yard[from],side),b=cast(yard[to],side)
+  const start=position(g),a=cast(start,side),b=cast(foothold(yard[to]),side)
+  travel(g,[a,...(span?[cast(yard.shade,side)]:[]),b],start)
   p.at=to
-  travel(g,[start,a,...(span?[cast(yard.shade,side)]:[]),b,position(g)])
   if(to==='balcony'&&!p.reached){
     p.reached=true
     p.undo=null;g.note(1644)
@@ -202,10 +222,10 @@ function attempt(g,id){
   const from=position(g)
   snapshot(p)
   const start=cast(a,p.wall),end=cast(b,p.wall)
-  const route=p.edge?[from]:[from,start,edge(start,p.wall,d)]
-  route.push(edge(end,p.wall,-d),end,b)
+  const route=p.edge?[from]:[start,edge(start,p.wall,d)]
+  route.push(edge(end,p.wall,-d),end)
+  travel(g,route,from)
   p.at=id;p.edge=0
-  travel(g,route)
   goal(g)
 }
 function back(g){
@@ -213,8 +233,8 @@ function back(g){
   if(!p.edge)return
   const from=position(g)
   snapshot(p)
+  travel(g,[from,cast(court[p.at],p.wall)],from)
   p.edge=0
-  travel(g,[from,cast(court[p.at],p.wall),position(g)])
 }
 function along(g,d){
   const p=g.p
@@ -235,8 +255,9 @@ function along(g,d){
   }
   snapshot(p)
   const from=position(g)
+  const start=cast(court[p.at],p.wall)
+  travel(g,[start,edge(start,p.wall,d)],from)
   p.edge=d
-  travel(g,[from,cast(court[p.at],p.wall),position(g)])
 }
 function viewAction(g){
   const front=g.p.viewpoint>.5
@@ -310,6 +331,7 @@ function courtActions(g){
   return list
 }
 function actions(g){
+  if(inTransit(g))return []
   if(g.p.tool)return [['arrowleft','Light the front wall',()=>pull(g,0)],['arrowright','Light the side wall',()=>pull(g,1)],['f','Let go',()=>cord(g,false)],viewAction(g)]
   return high(g)?courtActions(g):yardActions(g)
 }
@@ -319,6 +341,7 @@ function use(g,k){
   return !!a
 }
 function key(g,k){
+  if(inTransit(g))return false
   if(k==='v'){orbit(g);return true}
   if(k==='q'||k==='e'){
     look(g,k==='q'?0:1)
@@ -380,16 +403,23 @@ function paintOver(g,p,opacity){
   g.image('calce',x,y,Math.max(...xs)-x+1,Math.max(...ys)-y+1)
   c.restore()
 }
+const wallUnit=209
 function lens(g){
   const a=camera(g)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),s=Math.sin(a*2)
-  const u=187/(1+.21*s),tilt=high(g)?.148:.255
-  return {ca,sa,s,u,h:high(g)?95:133,rise:tilt*u*s,base:high(g)?714:562}
+  const u=wallUnit/(1+.35*s),tilt=high(g)?.148:.255
+  const rise=tilt*u*s
+  return {ca,sa,s,u,h:high(g)?95:133,rise,paving:rise+12*(1-s),base:high(g)?714:562}
 }
 function depth([x,z]){
   return (z-4)*eye.ca-(x-4)*eye.sa
 }
 function project([x,z,h]){
   return [836+eye.u*((x-4)*eye.ca+(z-4)*eye.sa),eye.base-h*eye.h+depth([x,z])*eye.rise]
+}
+// A diagonal face spans both wall axes, so it is visible from either end of the turn.
+function diagonal(q){
+  const {u,rise,ca,sa}=eye
+  c.transform(u*(ca+sa)/wallUnit,rise*(ca-sa)/wallUnit,0,1,...project(q))
 }
 function wall(g,i){
   const q=i?[[8,0,0],[8,8.7,0]]:[[-.7,0,0],[8,0,0]]
@@ -413,12 +443,21 @@ function wall(g,i){
   }
   c.restore()
 }
+function floorPoint([x,z]){
+  return [project([x,z,0])[0],eye.base+1.71*eye.h+depth([x,z])*eye.paving]
+}
 function ground(g){
-  const p=[[0,0,-1.5],[8,0,-1.5],[8,8,-1.5],[0,8,-1.5]].map(project)
-  const x=routePath(p)
-  shape(x,gradient(0,570,0,900,'#432935','#180e23'))
-  c.save();c.clip(x);c.globalAlpha=.28
-  g.image('corte',0,614,1672,645);c.restore()
+  const p=[[-16,0],[8,0],[8,24],[-16,24]].map(floorPoint)
+  shape(routePath(p),gradient(0,570,0,900,'#432935','#180e23'))
+  const img=g.art('corte')
+  if(!img)return
+  c.save();c.globalAlpha=.32
+  const {u,ca,sa,paving}=eye
+  c.transform(u*ca,-paving*sa,u*sa,paving*ca,...p[1])
+  c.scale(8/img.width,8/img.height)
+  c.fillStyle=c.createPattern(img,'repeat')
+  c.fillRect(-3*img.width,0,3*img.width,3*img.height)
+  c.restore()
 }
 function castWidth(id,i){
   if(id==='cart'&&i===1)return .83
@@ -442,7 +481,7 @@ function mask(g,id,key,source,x,y,w,h){
   }
   c.drawImage(pic[id],x,y,w,h)
 }
-const fruit=[0,0,761,724],fish=[767,0,665,724],arch=[1465,0,707,724]
+const fruit=[0,0,761,724],carving=[870,0,458,315],basin=[767,356,665,361],arch=[1465,0,707,724]
 function shine(a,b,alpha){
   if(alpha<.01)return
   c.save()
@@ -457,17 +496,18 @@ function projection(g,id,q,i,amount){
   const cosine=i?eye.sa:eye.ca
   if(amount<=0||cosine<.02)return
   const foot=cast(q,i),center=project(foot)
-  const span=castWidth(id,i)*eye.u,r=span/2
+  const width=castWidth(id,i),span=width*eye.u,r=span/2
   if((g.p.tool||g.keys.has('shift')||(id===g.p.at&&(g.p.edge||age(g,step)<1)))&&eye.s>.08){
-    const [a,b]=edgeEnds(q,i,span*amount/eye.u)
-    const [u,v]=edgeEnds(foot,i,span*amount/eye.u)
+    const [a,b]=edgeEnds(q,i,width*amount)
+    const [u,v]=edgeEnds(foot,i,width*amount)
     shape(routePath([a,b,v,u]),'#7cffff1a')
     line(a,u,'#edfbff5a',1.4);line(b,v,'#edfbff5a',1.4)
   }
   c.save()
+  const [left,right]=[-1,1].map(d=>floorPoint(edge(foot,i,d*width*amount)))
+  c.clip(routePath([[left[0],0],[right[0],0],right,left]))
   c.translate(...center)
   c.transform(cosine,(i?eye.ca:-eye.sa)*eye.rise/eye.u,0,1,0,0)
-  c.beginPath();c.rect(-r*amount,-324,span*amount,740);c.clip()
   c.globalAlpha*=.62+.38*amount
   const dark='#190e32',h=high(g)?.48:.6
   if(id!=='rim'&&id!=='cart'&&id!=='shade'){
@@ -475,13 +515,22 @@ function projection(g,id,q,i,amount){
     box(-r*.89,h*eye.h,span*.89,eye.h*.1,dark)
     box(-r*.79,(h+.1)*eye.h,span*.79,eye.h*.11,dark)
   }
+  const scale=eye.u/wallUnit,offset=i?-eye.u:eye.u
   if(id==='cart'){
+    const bottom=floorPoint(q)[1]-project(q)[1]
     box(-r,0,span,26,dark)
-    mask(g,id,'stoops',fruit,-r,4,span,251)
+    if(i){
+      box(-r*.83,16,span*.83,bottom-86,dark)
+      box(-r*.8,bottom-58,span*.8,16,dark)
+      for(const d of [-1,1])box(d*eye.u*.32-9,bottom-96,18,96,dark)
+    }else mask(g,id,'stoops',fruit,-138*scale,bottom-209,276*scale,217)
   }
   if(id==='shade')mask(g,id,'props',[809,0,723,353],-r,-3,span,107)
-  if(id==='rim')mask(g,id,'stoops',fish,-r,-155,span,338)
-  if(id==='balcony')mask(g,id,'stoops',arch,-r*.96,-264,span*.96,271)
+  if(id==='rim'){
+    mask(g,'carving','stoops',carving,.27*offset-99*scale,-183,198*scale,188)
+    mask(g,id,'stoops',basin,-r,0,span,floorPoint(q)[1]-project(q)[1]+3)
+  }
+  if(id==='balcony')mask(g,id,'stoops',arch,.08*offset-139*scale,-266,278*scale,271)
   if(id==='K')mask(g,id,'stoops',arch,-76,-150,152,153)
   if(id==='C'){
     shape('M-54 0Q-44 -42 -73 -78L-51 -58L-43 -93L-36 -61L-18 -81Q-46 -34 -34 0Z',dark)
@@ -491,6 +540,7 @@ function projection(g,id,q,i,amount){
     }
   }
   if(id==='D'){
+    for(const d of [-1,1])line([d*77,-66],[d*77,0],dark,7)
     shape('M-77 -62Q0 -39 77 -62',null,dark,3)
     box(-62,-54,31,36,dark);box(28,-54,31,36,dark)
     shape('M-12 -50L-26 -42L-21 -32L-14 -34V-9H14V-34L19 -32L26 -42L12 -50Z',dark)
@@ -514,7 +564,7 @@ function slab(g,q,w,d,h,tile=false){
   const [x,z,y]=q
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+i*w/2,z+j*d/2,y])
   const top=corners.map(project)
-  const bottom=corners.map(([x,z,y])=>project([x,z,y-h]))
+  const bottom=corners.map(h==null?floorPoint:([x,z,y])=>project([x,z,y-h]))
   if(eye.sa>.005)face(g,[top[0],top[3],bottom[3],bottom[0]],tile?'#92382c':'#ad6950')
   if(eye.ca>.005)face(g,[top[3],top[2],bottom[2],bottom[3]],tile?'#ce5636':'#e6a266')
   if(eye.s>.005)face(g,top,tile?'#e5844c':'#f6d69a')
@@ -533,24 +583,44 @@ function cap(g,q,w,d,h,tile){
   support(h+.1,.11,.79)
   slab(g,q,w,d,h,tile)
 }
-function pullPoint(g,id){
-  const [x,y]=project(points(g)[id])
-  const size=high(g)?1:1.42
-  return [x+size*(id==='K'||id==='balcony'?-58:58),y-40*size]
+const ninaHeight=g=>high(g)?109:191
+const facing=id=>id==='K'||id==='balcony'?-1:1
+function lean(g){
+  return (brightness(g)-.5)*.17
+}
+function pullPoint(g,id,rest=false){
+  const [x,y]=project(foothold(points(g)[id]))
+  const scale=ninaHeight(g)/397,dir=facing(id)
+  if(rest||!g.p.tool||g.p.at!==id)return [x+dir*133*scale,y-(id==='J'?34:245*scale)]
+  const a=lean(g)
+  return [x+scale*(dir*133*Math.cos(a)+271*Math.sin(a)),y+scale*(dir*133*Math.sin(a)-271*Math.cos(a))]
+}
+function holdCord(g,x,y,h){
+  local(x,y,h/397)
+  ellipse(0,-1,102,14,'#30152e4f')
+  c.rotate(lean(g));c.scale(facing(g.p.at),1)
+  g.crop('steps',887,0,441,440,-231,-418,441,440)
+  c.restore()
 }
 function cordEnd(g,id){
   const [x,y]=pullPoint(g,id)
   const active=g.p.at===id&&stone(g)
+  const held=g.p.tool&&active
+  const [left,right]=eye.cable
+  const [mx]=pullPoint(g,id,true)
+  const mount=[mx,mix(left[1],right[1],(mx-left[0])/(right[0]-left[0]))]
+  const guide=held||g.current===1089||active&&g.keys.has('shift')
+  const end=[x,y-(held?12:0)]
+  line(mount,end,guide?'#302032':'#24102691',guide?9:4)
+  line(mount,end,guide?gold:active?'#f3c4779c':'#e2ac686e',guide?4:2)
+  ellipse(...mount,active?11:6,active?11:6,bronze,ink,2)
+  if(active)ellipse(...mount,6,6,gold)
+  if(guide)glow(...mount,54,'#ffcb6699')
   const h=high(g)?1:1.42
   local(x,y,h)
   if(!active)c.globalAlpha*=.74
   if(active||g.keys.has('shift'))glow(0,0,54,'#ffce54a8')
-  const held=g.p.tool&&active
-  const dx=held?20*(brightness(g)*2-1):0
-  const dy=held?18:0
-  line([0,-40],[dx,dy],ink,7)
-  line([0,-40],[dx,dy],gold,3)
-  local(dx,dy,active?1:.72)
+  local(0,held?-7:0,active?1:.72)
   box(-5,-12,10,8,bronze,ink,2,2)
   shape('M-4 -6L-16 10Q0 22 16 10L4 -6Z','#713b27',ink,5)
   shape('M-4 -6L-16 10Q0 22 16 10L4 -6Z',null,held?cream:gold,4)
@@ -583,46 +653,32 @@ function lantern(g,x,y,i){
   c.restore()
 }
 function lamps(g){
-  const {p}=g
   const lit=brightness(g)
   const a=project([.75,.75,high(g)?5.71:2.91]),b=project([7.25,7.25,high(g)?5.71:2.91])
   for(const lamp of [a,b])lamp[1]=Math.max(145,lamp[1])
   const cable=[a,b].map(([x,y])=>[x,y-(high(g)?68:79)])
+  eye.cable=cable
   for(let i=0;i<2;i++){
     const [x,y]=cable[i]
     line([x,y],[x,-40],ink,10)
     line([x,y],[x,-40],bronze,5)
   }
-  const [x,y]=pullPoint(g,p.at)
-  const mount=[x,mix(cable[0][1],cable[1][1],(x-cable[0][0])/(cable[1][0]-cable[0][0]))]
   line(...cable,ink,12);line(...cable,bronze,8);line(...cable,gold,3)
   for(let j=0;j<26;j++){
     const q=blend(cable[0],cable[1],(j+.76*lit)/26)
     line([q[0]-3,q[1]+3],[q[0]+2,q[1]-3],ink,2)
   }
-  for(const id of Object.keys(points(g))){
-    if(id==='cart'||id==='shade'||(stone(g)&&id===p.at))continue
-    const [u,v]=pullPoint(g,id)
-    const y0=mix(cable[0][1],cable[1][1],(u-cable[0][0])/(cable[1][0]-cable[0][0]))
-    const y1=v-(high(g)?40:57)
-    if(y1<=y0)continue
-    line([u,y0],[u,y1],'#34172991',4)
-    line([u,y0],[u,y1],g.current===1089?'#ffc779':'#e2ac686e',1.8)
-    ellipse(u,y0,6,6,'#aa6027',ink,2)
-  }
-  if(stone(g)){
-    const guide=p.tool||g.current===1089||g.keys.has('shift')
-    const d='M'+mount[0]+' '+mount[1]+'L'+x+' '+(y-(high(g)?40:57))
-    shape(d,null,guide?'#302032':'#24102691',guide?9:4)
-    shape(d,null,guide?gold:'#f3c4779c',guide?4:2)
-    ellipse(...mount,11,11,bronze,ink,3)
-    ellipse(...mount,6,6,gold)
-    if(guide)glow(...mount,54,'#ffcb6699')
-  }
   lantern(g,...a,0);lantern(g,...b,1)
 }
-function lineOfWashing(g,x,y,z){
+function lineOfWashing(g,x,y,z,posts=false){
   local(x,y,z)
+  if(posts)for(const d of [-1,1]){
+    const u=d*88
+    box(u-4,-76,8,76,'#ae5834',ink,2,2)
+    line([u-2,-70],[u-2,-5],gold,2)
+    box(u-7,-6,14,7,bronze,ink,2,2)
+    ellipse(u,-76,5,5,gold,ink,2)
+  }
   shape('M-88 -72Q-4 -41 88 -72',null,ink,4)
   shape('M-88 -72Q-4 -41 88 -72',null,cream,2)
   for(let i=-1;i<=1;i++){
@@ -685,7 +741,12 @@ function landing(g,id,q){
   cap(g,q,1,1,.48,id==='J')
   switch(id){
     case 'C':fig(g,x,y);break
-    case 'D':lineOfWashing(g,x,y,.87);break
+    case 'D':
+      c.save()
+      diagonal(q)
+      lineOfWashing(g,0,0,.87,true)
+      c.restore()
+      break
     case 'I':trough(x,y);break
     case 'B':g.crop('lemon',0,0,475,500,x+20,y-65,66,68);break
     case 'K':
@@ -701,15 +762,14 @@ function landing(g,id,q){
   cordEnd(g,id)
 }
 function rosa(g){
-  const [x,y]=project([4.47,.77,4.18])
-  box(x-66,y-144,132,145,gradient(x,y-121,x,y,'#36496a','#924334'),ink,6,42)
-  box(x-59,y-137,118,137,null,bronze,4,39)
-  box(x-73,y-13,146,19,gold,ink,4,5)
-  box(x-56,y+4,112,11,bronze,ink,2,4)
-  glow(x+29,y-44,122,'#ffcf677b')
-  g.crop('vendors',503,0,514,1024,x-34,y-113,64,113)
-  ellipse(x+25,y-62,9,15,gold,ink,2)
-  glow(x+25,y-62,61,'#fff99d')
+  box(-66,-144,132,145,gradient(0,-121,0,0,'#36496a','#924334'),ink,6,42)
+  box(-59,-137,118,137,null,bronze,4,39)
+  box(-73,-13,146,19,gold,ink,4,5)
+  box(-56,4,112,11,bronze,ink,2,4)
+  glow(29,-44,122,'#ffcf677b')
+  g.crop('vendors',503,0,514,1024,-34,-113,64,113)
+  ellipse(25,-62,9,15,gold,ink,2)
+  glow(25,-62,61,'#fff99d')
 }
 function steps(){
   return Array.from({length:21},(_,j)=>blend(court.A,court.K,j/20))
@@ -726,8 +786,6 @@ function returnStairs(g){
   line([base[0],base[1]-53],[top[0],top[1]-53],gold,4)
 }
 function woman(g){
-  const [x,y]=project([2.82,2.25,1.74])
-  local(x,y)
   box(-72,-143,144,143,'#201a3a',ink,5,21)
   box(-63,-134,126,127,gradient(0,-145,0,0,'#e78b4b','#643042'),bronze,5,15)
   c.save()
@@ -739,19 +797,124 @@ function woman(g){
   box(-83,-2,166,17,gold,ink,3,4)
   const t=g.s.reduced?0:Math.sin(g.t*.72)
   lineOfWashing(g,71,31+t*11,.89)
+}
+function windowScene(g){
+  if(eye.ca<.01)return
+  const q=high(g)?[4.9,0,4.18]:[3.19,0,1.49]
+  c.save()
+  c.transform(eye.ca*eye.u/187,-eye.rise*eye.sa/187,0,1,...project(q))
+  if(high(g))rosa(g)
+  else woman(g)
   c.restore()
 }
-function arrow(g,x,y){
-  local(x,y)
-  const t=g.s.reduced?1:age(g,trail)
-  const trace=new Path2D('M-105 5Q-55 -52 18 -42L-8 -59M18 -42L-1 -23')
-  c.setLineDash([260*t,231])
+function arrow(g,[x,z,h]){
+  if(g.p.landing||eye.sa<.01)return
+  const t=age(g,trail)
+  c.save()
+  c.transform(eye.u*eye.sa/wallUnit,eye.rise*eye.ca/wallUnit,0,1,...project([x-.75,z,h]))
+  c.translate(-32,61)
+  const trace=new Path2D('M-105 5Q-55 -52 18 -42L-8 -54L18 -42L-1 -23')
+  c.setLineDash([226*t,240])
   shape(trace,null,'#8cfffeaa',6)
   c.setLineDash([])
-  if(t<.9){
-    ellipse(-105+121*t,5-48*t,11,13,'#342038')
-    for(let i=0;i<4;i++)ellipse(-115+i*7+121*t,-5-48*t,3,8,'#342038')
+  if(t<.65){
+    const u=t/.65,a=-105+100*u+23*u*u,b=5-114*u+67*u*u
+    ellipse(a,b,11,13,'#342038')
+    for(let i=0;i<4;i++)ellipse(a-10+i*7,b-10,3,8,'#342038')
   }
+  c.restore()
+}
+function cart(g,[x,z]){
+  const {u,paving,ca,sa}=eye
+  c.save()
+  c.transform(u*ca,-paving*sa,u*sa,paving*ca,...floorPoint([x,z]))
+  ellipse(0,0,.62,.49,'#240d2791')
+  c.restore()
+  const face=(offset,tint=0)=>{
+    c.save()
+    c.transform(u*ca/wallUnit,-paving*sa/wallUnit,0,1,...floorPoint([x,z+offset]))
+    g.crop('stoops',...fruit,-138,-213,276,217)
+    if(tint){
+      c.globalAlpha*=tint
+      mask(g,'cart','stoops',fruit,-138,-213,276,217)
+    }
+    c.restore()
+  }
+  face(-.34,.45)
+  for(const d of [-.15,0,.15]){
+    c.save()
+    c.transform(u*ca/wallUnit,-paving*sa/wallUnit,0,1,...floorPoint([x,z+d]))
+    if(d)c.scale(-1,1)
+    g.crop('stoops',68,0,644,298,-113,d?-201:-215,234,90)
+    c.restore()
+  }
+  for(const axle of [-.3,.35]){
+    const ends=[-.34,.34].map(d=>floorPoint([x+axle,z+d]))
+    for(const point of ends)point[1]-=49
+    line(...ends,'#462135',13)
+    line(...ends,'#ae6130',6)
+  }
+  c.save()
+  c.transform(u*sa/wallUnit,paving*ca/wallUnit,0,1,...floorPoint([x-.47,z]))
+  box(-72,-140,144,66,'#854127',ink,2)
+  g.crop('stoops',235,248,312,184,-71,-140,142,63)
+  box(-72,-140,144,66,'#3316373b')
+  for(const d of [-1,1])box(63*d-6,-144,12,69,bronze,ink,2,2)
+  line([-73,-137],[73,-137],gold,2)
+  c.restore()
+  face(.29,.62)
+  face(.34)
+}
+function doorway(g,[x,z,h]){
+  const top=new Path2D('M-115 0V-157A102 102 0 0 1 89 -157V0Z')
+  c.save()
+  diagonal([x+.2,z-.2,h])
+  c.clip(top)
+  shape(top,gradient(0,-267,0,0,'#f4c180','#8c4935','#bd7e52','#83422f'))
+  c.globalAlpha*=.31
+  g.image('calce',-116,-261,210,263)
+  c.globalAlpha=1
+  for(const y of [-182,-167,-141,-75,-38,-8])line([-115,y],[89,y],'#733823',2)
+  c.restore()
+  c.save()
+  diagonal([x+.08,z-.08,h])
+  g.crop('stoops',...arch,-139,-266,278,271)
+  const {ca,sa,rise}=eye
+  const opening=new Path2D('M-64 -6V-157A52 52 0 0 1 40 -157V-6Z')
+  const jamb=new Path2D(opening)
+  jamb.addPath(opening,{e:wallUnit*.12*(ca-sa)/(ca+sa),f:-rise*.24/(ca+sa)})
+  c.clip(opening)
+  c.fillStyle=gradient(0,-213,0,-6,'#7c2d19a6','#a4531e99','#fdc15f9c')
+  c.fill(jamb,'evenodd')
+  c.restore()
+}
+function fountain(g,q){
+  const [x,y]=project(q)
+  const bottom=floorPoint(q)[1]
+  const {u,rise,ca,sa,s}=eye
+  // The oval bowl projects to a radius of .75 on either wall, with the long axis across the corner.
+  const r=Math.sqrt(.5625+.3125*s),rx=u*r,ry=rise*Math.sqrt(.875)*.5/r+6*(1-s)
+  const slope=rise/u*.3125*(ca*ca-sa*sa)/(r*r)
+  for(const d of [.33,.27]){
+    c.save()
+    diagonal([q[0]+d,q[1]-d,q[2]])
+    g.crop('stoops',...carving,-99,-183,198,188)
+    if(d>.27){
+      c.globalAlpha*=.48
+      mask(g,'carving','stoops',carving,-99,-183,198,188)
+    }
+    c.restore()
+  }
+  c.save()
+  c.transform(1,slope,0,1,x,y-5*(1-s))
+  ellipse(0,bottom-y-2,rx*.53,9+ry*.5,'#160b2654')
+  g.crop('stoops',...basin,-rx,0,2*rx,bottom-y+8)
+  const stone=gradient(-rx,0,rx,0,'#926456','#ecae76','#ffdb9a','#ffd797','#986353')
+  ellipse(0,4,rx*.98,ry+4,'#835445')
+  ellipse(0,0,rx*.98,ry+4,stone,'#ffe4a8',2)
+  ellipse(0,-1,rx*.81,ry*.69,'#784947')
+  ellipse(0,1,rx*.79,ry*.61,gradient(0,-ry,0,ry,'#302135','#346671','#75c6b8'))
+  ellipse(-rx*.28,2,rx*.22,1,'#ddf3dcab')
   c.restore()
 }
 function frontYard(g,id,q){
@@ -760,31 +923,38 @@ function frontYard(g,id,q){
   const w=eye.u
   if(focus?.id===id&&age(g,focus)<1)glow(x,y,154,'#ffb67f8a')
   if(id===p.at)glow(x,y-7,149,'#ffe27767')
-  if(id==='cart'){
-    const wide=w*(1.65*eye.ca+.83*eye.sa)
-    g.crop('stoops',...fruit,x-wide*.5,y+4,wide,251)
-  }
+  if(id==='cart')cart(g,q)
   if(id==='stop'){
-    slab(g,[q[0],q[1],-.79],1,1,.99)
+    slab(g,[q[0],q[1],-.79],1,1,null)
     cap(g,q,1.5,1.5,.59)
   }
-  if(id==='rim'){
-    const wide=w*1.5
-    g.crop('stoops',...fish,x-wide*.5,y-155,wide,338)
-    ellipse(x,y,wide*.48,15+eye.s*15,null,'#ffe698',5)
-  }
+  if(id==='rim')fountain(g,q)
   if(id==='shade'){
     const width=(.82*eye.ca+1.05*eye.sa)*w
     g.crop('props',809,0,723,353,x-width*.56,y-3,width*1.06,107)
   }
   if(id==='balcony'){
     glow(x,y-134,234,'#ffc84865')
-    g.crop('stoops',...arch,x-w*.72,y-264,w*1.44,271)
     cap(g,q,1.5,1.5,.6)
-    if(p.reached)arrow(g,x-32,y+49)
+    doorway(g,q)
+    if(p.reached)arrow(g,q)
   }
   glowSurface(g,id,q)
   if(id!=='cart'&&id!=='shade')cordEnd(g,id)
+}
+function drawNina(g,who){
+  const p=g.p,[x,y]=project(who)
+  const moving=age(g,step)<1&&g.t>=step.t
+  const direction=step&&moving?Math.sign(project(step.route.at(-1))[0]-project(step.route[0])[0]):p.at==='K'||p.fig?-1:1
+  const h=ninaHeight(g)
+  glow(x,y-h*.5,h,'#ffe6794f')
+  if(!stone(g)&&age(g,step)>=1&&eye.s>.01){
+    const q=cast(points(g)[p.at],p.wall)
+    const [a,b]=edgeEnds(q,p.wall,castWidth(p.at,p.wall))
+    shine(a,b,1)
+  }
+  if(p.tool)holdCord(g,x,y,h)
+  else g.nina(x,y,h,direction,moving)
 }
 function draw(g){
   eye=lens(g)
@@ -792,30 +962,38 @@ function draw(g){
   g.cover('courtyard')
   wall(g,0);wall(g,1);ground(g)
   const p=g.p,items=Object.entries(points(g)).sort((a,b)=>depth(a[1])-depth(b[1]))
-  if(!high(g))woman(g)
   for(const [id,q] of items)shadow(g,id,q)
-  if(high(g)&&g.s.stairs)returnStairs(g)
-  if(high(g)&&(p.at==='K'||p.at==='J'||p.fig))rosa(g)
+  if(!high(g)||p.rosa||p.at==='J'||p.at==='K'||p.fig||g.s.stairs)windowScene(g)
   lamps(g)
+  const who=travelPosition(g)
+  const onWall=high(g)&&eye.s>.01&&(p.wall?who[0]===8:who[1]===0)
+  if(onWall)drawNina(g,who)
   for(const [id,q] of items){
     if(high(g))landing(g,id,q)
     else frontYard(g,id,q)
   }
-  const who=travelPosition(g),[x,y]=project(who)
-  const moving=age(g,step)<1&&!g.busy
-  const direction=step&&moving?Math.sign(project(step.route.at(-1))[0]-project(step.route[0])[0]):p.at==='K'||p.fig?-1:1
-  const h=high(g)?109:191
-  glow(x,y-h*.5,h,'#ffe6794f')
-  g.nina(x,y,h,direction,moving)
+  if(high(g)&&g.s.stairs)returnStairs(g)
+  // A dragged view can stop with Nina completely behind a ledge.
+  c.save()
+  if(onWall)c.globalAlpha=.3
+  drawNina(g,who)
+  c.restore()
   if(high(g)&&(g.keys.has('shift')||g.s.hints?.[1760]>=3))for(const [id] of entries)plaque(g,id)
   if(p.fig){
     const [u,v]=project(court.C)
     glow(u-35,v-75,158,'#f6ee6c5b')
   }
-  if(p.landing&&!moving&&!g.busy)land(g)
+  if(!g.busy&&!inTransit(g)){
+    if(p.landing)land(g)
+    else if(step||fold){
+      step=fold=null
+      g.refresh()
+    }
+  }
   box(0,766,1672,175,gradient(0,766,0,941,'#190d2400','#190d24d9'))
 }
 function click(g,x,y){
+  if(inTransit(g))return
   const p=g.p
   eye=lens(g)
   const near=q=>Math.hypot(x-q[0],y-q[1])
@@ -850,7 +1028,7 @@ function click(g,x,y){
   }
   orbit(g)
 }
-const common={mode:'echo',enter,actions,key,click,drag,draw,recovery,unsafe:g=>!stone(g)||!!g.p.tool||!!g.p.landing}
+const common={mode:'echo',enter,actions,key,click,drag,draw,recovery,unsafe:g=>inTransit(g)||!stone(g)||!!g.p.tool||!!g.p.landing}
 window.Sunset.scenes.yard={...common,title:'Station yard'}
 window.Sunset.scenes.court={...common,title:'High court'}
 })()

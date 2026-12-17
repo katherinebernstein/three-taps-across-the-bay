@@ -2,7 +2,7 @@
 'use strict'
 const S=window.Sunset, W=1672, H=941, clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const rhythm=[.49,.47,.81,.43,.53,.45,1.03,.6,.51,.76]
-let index=0,previous=-10,hit=-10,lastSave,focus,turn,looking
+let index=0,previous=-10,hit=-10,lastSave,focus,turn,looking,raised
 // The arm reaches the board on the same frame as the sound, even after a pause.
 S.chop=(g,volume)=>{
   if(g.s.metShadow)return 0
@@ -59,6 +59,7 @@ S.scenes.skylight={
   enter(g){
     looking=false
     turn=-100
+    raised=0
     g.p.pan??=0
     focus=[830,377,1.03]
     if(g.s.metShadow)focus=[655,302,1.57]
@@ -91,7 +92,8 @@ S.scenes.skylight={
     const [cx,cy,k]=focus
     const still=looking||s.metShadow
     const gaze=still?(s.reduced?1:clamp((g.t-turn)*1.25,0,1)):0
-    const chop=still?0:S.chop(g,.73)
+    if(!still)raised=S.chop(g,.73)
+    const chop=raised*Math.max(0,1-3*gaze)
     c.save()
     c.lineCap='round'
     c.fillStyle='#261027';c.fillRect(0,0,W,H)
@@ -100,7 +102,8 @@ S.scenes.skylight={
     c.scale(k,k)
     c.translate(-cx,-cy)
     S.stillKitchen(g)
-    wall(g,chop,gaze,still||p.knife||p.wall||p.pan<-40)
+    wall(g)
+    S.kitchenShadow(g,chop,gaze)
     board(g)
     c.fillStyle='rgba(64,22,68,.23)';c.fillRect(-70,-155,1860,1120)
     c.restore()
@@ -112,8 +115,8 @@ function brush(c,d,color,width){
   if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke(p)}
   else{c.fillStyle=color;c.fill(p)}
 }
-function wall(g,chop,gaze,reveal){
-  const {c,s,t}=g
+function wall(g){
+  const {c}=g
   g.crop('calce',40,30,1080,1060,316,12,413,390)
   const plaster=c.createRadialGradient(544,298,14,530,290,341)
   plaster.addColorStop(0,'#ffdf86af')
@@ -124,33 +127,9 @@ function wall(g,chop,gaze,reveal){
   brush(c,'M496 10L592 10L727 156L729 348Z','#ffe69766')
   brush(c,'M725 20L728 401','#ffbd65',6)
   brush(c,'M669 8L729 8L718 289L708 199Z','#6733406f')
-  if(reveal){
-    c.save()
-    c.beginPath();c.rect(313,18,416,384);c.clip()
-    const breathe=s.reduced?0:Math.sin(t*2)*1.2
-    const ink='#431c3c'
-    c.translate(471,396+breathe)
-    brush(c,'M-57 12Q-52 -36 -40 -57Q-75 -139 -27 -156L-14 -163L-15 -192L21 -193L14 -167Q46 -151 54 -114L44 -70Q67 -11 79 11Z',ink)
-    brush(c,'M-42 -59Q-69 -65 -88 -26Q-72 -37 -57 -45L-76 -14L-39 -47',ink)
-    brush(c,'M31 -126Q56 -103 53 -70L113 -23L119 -13L90 -19L33 -52L23 -82',ink)
-    c.save()
-    c.translate(-4,-177)
-    c.rotate(.29-gaze*.87)
-    brush(c,'M-16 10Q-47 -12 -45 -45Q-34 -84 11 -76Q45 -72 45 -39L41 -32L50 -22Q53 -19 43 -18L41 -13L37 -12Q42 -10 38 -8Q41 -1 35 3Q27 5 13 0L15 18Z',ink)
-    brush(c,'M21 -74Q-5 -107 -33 -70Q-53 -75 -60 -52Q-52 -45 -60 -29Q-73 -35 -70 -9Q-76 12 -100 4Q-81 25 -56 11Q-64 26 -88 28Q-34 40 -22 -5Q-16 -14 -4 -27Z',ink)
-    brush(c,'M-47 -35Q-48 -7 -72 7Q-99 21 -110 -7M-17 -67Q9 -96 45 -66',ink,3)
-    c.restore()
-    brush(c,'M-22 -136Q-8 -106 28 -54L50 -73L3 -143Z',ink)
-    c.save()
-    c.translate(33,-66)
-    c.rotate(-chop*.86)
-    brush(c,'M-13 -5Q-4 -23 20 -9L84 20L100 17Q111 18 110 35L92 43L69 39L-5 11Z',ink)
-    brush(c,'M74 21L107 30L173 66Q127 66 101 54L104 41L76 31Z',ink)
-    c.restore()
-    brush(c,'M-75 3H240',ink,10)
-    c.restore()
-  }
-  g.crop('workshop',113,597,570,380,493,391,111,78)
+  c.beginPath();c.ellipse(549,486,54,6,0,0,Math.PI*2)
+  c.fillStyle='#37162a85';c.fill()
+  g.crop('workshop',113,597,570,380,493,414,111,78)
 }
 function board(g){
   const {c}=g
@@ -189,7 +168,7 @@ function board(g){
   for(let i=0;i<3;i++){c.beginPath();c.arc(79+i*27,.5,3.2,0,Math.PI*2);c.fillStyle='#fcdf90';c.fill()}
   c.restore()
 }
-function glass(g,gaze){
+function glass(g,gaze,showNina=true){
   const {c,s}=g
   const t=s.reduced?0:g.t
   c.save()
@@ -225,10 +204,12 @@ function glass(g,gaze){
     }
     brush(c,'M'+(x-7)+' '+(y+6)+'l14 -12','#6c3328',4)
   }
-  c.save()
-  c.translate(1566-gaze*60,921+Math.sin(t*1.38)*3);c.rotate(-.19);c.scale(-1.2,1.2)
-  g.crop('nina',550,0,365,490,-208,-400,389,523)
-  c.restore()
+  if(showNina){
+    c.save()
+    c.translate(1566-gaze*60,921+Math.sin(t*1.38)*3);c.rotate(-.19);c.scale(-1.2,1.2)
+    g.crop('nina',550,0,365,490,-208,-400,389,523)
+    c.restore()
+  }
   const edge=c.createLinearGradient(0,697,0,945)
   edge.addColorStop(0,'#2c132200');edge.addColorStop(1,'#220e35e9')
   c.fillStyle=edge;c.fillRect(0,697,W,244)

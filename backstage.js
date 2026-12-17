@@ -49,6 +49,24 @@ function wheel(g,x,y,angle=0,r=52,active=false){
   g.crop('details',1136,282,606,422,-r,-r,r*3.05,r*2.07)
   c.restore()
 }
+function crank(g,x,y,amount,held){
+  const a=3.45-.87*sat(amount)
+  wheel(g,x,y,a,39,held)
+  if(held)return [x+59*Math.cos(a)-7*Math.sin(a),y+59*Math.sin(a)+7*Math.cos(a)]
+}
+function wind(g,x,y,h,grip){
+  const {c}=g,z=h/397
+  const dx=(grip[0]-x)/z-36,dy=(grip[1]-y)/z+253
+  c.save();c.translate(x,y);c.scale(z,z)
+  dot(c,'#30152e4f',0,-1,102,14)
+  c.save();c.translate(36,-253);c.rotate(Math.atan2(dy,dx)+.18)
+  c.scale(Math.hypot(dx,dy)/103,1)
+  g.crop('steps',1153,127,125,63,-1,-38,125,63)
+  c.restore()
+  c.clip(new Path2D('M-231 -418H210V-290H39V-226H210V22H-231Z'))
+  g.crop('steps',887,0,441,440,-231,-418,441,440)
+  c.restore()
+}
 function finish(g){
   const {c}=g
   const shade=colors(c.createRadialGradient(832,393,320,829,428,970),'#130e2a00','#1d0d3006','#130b2fbc')
@@ -75,35 +93,66 @@ function peg(c,x,y,angle=0,k=1){
   c.restore()
 }
 
-// Only the drawings interpolate. A second input or a save can use the new position immediately.
 let motion={}
+function wait(g,duration,after){
+  if(g.s.reduced)return after?.()
+  motion.start=g.t;motion.until=g.t+duration;motion.after=after
+}
+function progress(g){
+  return g.s.reduced||!motion.until?1:sat((g.t-motion.start)/(motion.until-motion.start))
+}
+function advance(g){
+  if(!motion.until||g.busy||progress(g)<1)return
+  const next=motion.after||motion.queued
+  motion.after=motion.queued=motion.route=motion.until=null
+  if(next){next();g.refresh();g.save()}
+}
 function ease(g,k,to,speed=7){
   const old=motion[k]??to
   return motion[k]=g.s.reduced||Math.abs(old-to)<.002?to:mix(old,to,1-Math.exp(-speed*g.dt))
 }
-function walk(g,place,route=[]){
+function walk(g,place,route=[],after){
   g.p.place=place;g.p.tool=''
-  motion.start=g.t;motion.route=route
-  if(route.length>1)g.sound.step(true)
+  if(route.length<2)return
+  if(motion.approach&&route[0]===shutter){
+    route=[[mix(shutter[0],haul,motion.approach),shutter[1]],...route.slice(1)]
+    motion.approach=0
+  }
+  g.sound.step(true)
+  if(g.s.reduced)return after?.()
+  const distance=route.slice(1).map(([x,y],i)=>Math.hypot(x-route[i][0],y-route[i][1]))
+  const total=distance.reduce((a,b)=>a+b,0)
+  motion.route={path:route,distance,total}
+  wait(g,Math.min(1.6,total/560),after)
 }
-function walker(g,at,h=162,dir=1,towel=false){
-  const path=motion.route
+function roofStep(g,x,y,next,dir,t,h){
+  const {c}=g,down=next>y,stride=t>.2&&t<.8
+  const [frame,foot,sole]=down?(stride?[0,250,415]:[2,192,411]):(stride?[0,222,427]:[1,223,404])
+  const floor=mix(y,next,down?t*t:1-(1-t)**2)
+  c.save();c.translate(x,floor);c.scale(dir*h/397,h/397)
+  g.crop('climb',443*frame,down?445:0,442,440,-foot,-sole,442,440)
+  c.restore()
+}
+function walker(g,at,h=162,dir=1,towel=false,grip){
   let [x,y]=at,walking=false
-  if(path?.length>1&&!g.s.reduced){
-    const distance=path.slice(1).map(([a,b],i)=>Math.hypot(a-path[i][0],b-path[i][1]))
-    const total=distance.reduce((a,b)=>a+b,0)
-    let d=(g.t-motion.start)*Math.max(560,total/1.6)
+  if(motion.route){
+    const {path,distance,total}=motion.route
+    ;[x,y]=path.at(-1)
+    let d=total*progress(g)
     for(let i=0;i<distance.length;i++){
       if(d<distance[i]){
         const [a,b]=path[i],[u,v]=path[i+1]
         x=mix(a,u,d/distance[i]);y=mix(b,v,d/distance[i])
-        dir=Math.sign(u-a)||dir;walking=true;break
+        dir=Math.sign(u-a)||dir
+        if(g.s.scene==='store'&&b!==v)return roofStep(g,x,b,v,dir,d/distance[i],h)
+        walking=true;break
       }
       d-=distance[i]
     }
   }
   const pull=g.p.tool==='loop'
-  if(pull){
+  if(grip)wind(g,x,y,h,grip)
+  else if(pull){
     const z=h/397
     g.crop('steps',887,0,441,440,x-231*z,y-418*z,441*z,440*z)
   }else g.nina(x,y,h,dir,walking)
@@ -142,7 +191,7 @@ function signal(g,bruno){
     g.say([...(bruno?[bruno]:[]),1177],()=>{s.signalFlash=true;g.goal(1178,1773)})
   }else if(bruno)g.say([bruno])
 }
-const spots={laundry:[248,603],crank:[756,705],hatch:[1464,393]}
+const spots={laundry:[248,603],crank:[767,705],hatch:[1464,393]}
 const railing=[[424,603],[697,574],[1055,393]]
 function railPoint(p){return p.rail===2?[1094,393]:[652,574]}
 function route(g,from,to,...via){walk(g,to,[spots[from],...via,spots[to]])}
@@ -155,7 +204,9 @@ function aim(g){
 function moveRail(g,n){
   const {p,s}=g
   if(n===p.rail)return
-  p.rail=n;s.sunFruit=n===2;motion.route=[]
+  motion.fromRail=p.rail
+  p.rail=n;s.sunFruit=n===2
+  wait(g,.62)
   g.sound.spot(12.84,.43,.56,n===2?.82:1.1)
   if(p.place==='rail'&&n===2&&p.towel==='low'&&!p.forgot){
     p.forgot=true;g.say([1154])
@@ -179,7 +230,7 @@ function ironSteps(g,down){
 }
 function backstageActions(g){
   const {s,p}=g
-  const hold=tool=>()=>{motion.route=[];motion.drag=0;p.tool=tool}
+  const hold=tool=>()=>{motion.drag=0;p.tool=tool}
   const low=p.towel==='low',high=p.towel==='high'
   const recall=n=>['1',1169,()=>moveRail(g,n)]
   const step=(from,...via)=>()=>{walk(g,'rail',[spots[from],...via,railPoint(p)]);aim(g)}
@@ -188,7 +239,7 @@ function backstageActions(g){
   if(p.tool==='opening')return [['f','Step back',()=>{p.tool=''}],['esc','Back to the laundry',()=>{p.tool=''}]]
   switch(p.place){
     case 'laundry':return [
-      ...(s.hatch?[['f',1179,()=>route(g,'laundry','hatch',[697,705],[947,705],[1394,393])]]:
+      ...(s.hatch?[['f',1179,()=>route(g,'laundry','hatch',[514,603],[695,705],[947,705],[1394,393])]]:
         low?[['f',1134,()=>{
           motion.lift=g.t
           if(!p.lifted){p.lifted=true;g.say([1136])}
@@ -250,13 +301,21 @@ function puzzle(actions,start){
     g.resume()
   }
   return {
+    advance,
     actions(g){
-      if(done(g))return actions(g)
-      return actions(g).map(([k,label,act])=>[k,label,()=>{
-        const before=Object.fromEntries(keys.map(key=>[key,g.p[key]])),room=g.p
-        act()
-        if(g.p===room&&!done(g)&&keys.some(key=>before[key]!==room[key]))room.undo=before
-      }])
+      if(motion.after||motion.queued)return []
+      return actions(g).map(([k,label,act])=>{
+        const perform=()=>{
+          if(done(g))return act()
+          const before=Object.fromEntries(keys.map(key=>[key,g.p[key]])),room=g.p
+          act()
+          if(g.p===room&&!done(g)&&keys.some(key=>before[key]!==room[key]))room.undo=before
+        }
+        return [k,label,()=>{
+          if(motion.until)motion.queued=perform
+          else perform()
+        }]
+      })
     },
     recovery(g){
       if(done(g))return []
@@ -270,7 +329,7 @@ function puzzle(actions,start){
   }
 }
 S.scenes.backstage={
-  mode:'echo',title:'The laundry',unsafe:g=>!!g.p.tool||g.p.place!=='laundry',
+  mode:'echo',title:'The laundry',unsafe:g=>!!motion.until||!!g.p.tool||g.p.place!=='laundry',
   enter(g){
     const {p,s}=g
     motion={}
@@ -323,6 +382,7 @@ S.scenes.backstage={
     if(p.place==='bruno'||p.tool==='opening'||[1162,1163,1164,1166].includes(g.current))outside(g)
     else laundry(g)
     finish(g)
+    this.advance(g)
   }
 }
 function arch(g,x,y,w,h,draw){
@@ -427,7 +487,7 @@ function track(g,x,y){
   const r=p.rail
   const d='M264 347H425L697 318L1055 137H1190'
   rod(c,d,13);line(c,'#ffbe71',2,d)
-  cord(c,'M267 362H425L697 333L1055 152H1194L907 591L876 614')
+  cord(c,'M267 362H425L697 333L1055 152H1194L907 591L876 601')
   for(const [a,b] of [[267,347],[425,347],[697,318],[1055,137],[1194,136],[907,591]])rivet(c,a,b,11)
   const top=y-256
   c.save();c.translate(x,top)
@@ -446,7 +506,8 @@ function track(g,x,y){
 }
 function laundry(g){
   const {c,p,s}=g,t=s.reduced?0:g.t
-  const pos=ease(g,'rail',p.rail,5),i=pos<1?0:1
+  const pos=motion.until&&!motion.route?mix(motion.fromRail,p.rail,smooth(progress(g))):p.rail
+  const i=pos<1?0:1
   const [x,y]=railing[i].map((a,j)=>mix(a,railing[i+1][j],pos-i))
   const dt=g.t-(motion.lift??-20)
   const lift=p.towel!=='low'?0:s.reduced?+(g.current===1136||dt<.85):Math.sin(Math.min(2,dt*1.23)*pi)**2
@@ -502,14 +563,14 @@ function laundry(g){
     line(c,'#211d2a',13,`M401 338q-36 7 -41 ${12+66*lift}`)
   }
   track(g,x,y)
-  wheel(g,875,614,pos*2.7,48,p.tool==='crank')
+  const grip=crank(g,875,601,pos,p.tool==='crank')
   if(s.hatch){
     if(p.rail!==2){cord(c,'M1300 119V294',6);rivet(c,1300,294,10)}
     if(p.rail===2){cord(c,'M966 483V641',6);rivet(c,966,641,10)}
   }
   dust(g)
   const near=p.tool==='loop'?.32:pos<=1?0:pos-1
-  walker(g,p.place==='rail'?[x-45+near*84,y]:spots[p.place],162,p.place==='rail'&&p.rail===1?-1:1,p.towel==='hand')
+  walker(g,p.place==='rail'?[x-45+near*84,y]:spots[p.place],162,p.place==='rail'&&p.rail===1?-1:1,p.towel==='hand',grip)
   g.crop('bloom',620,0,615,620,1372,-194,446,428)
   g.crop('lemon',35,7,431,488,-118,453,302,335)
   g.crop('bloom',0,680,589,512,1347,694,403,329)
@@ -604,12 +665,16 @@ function square(g){
 function outside(g){
   const {c,s,p}=g,t=s.reduced?0:g.t
   const looking=p.tool==='opening',up=p.place!=='bruno'
-  g.cover('wall')
-  g.crop('lens',335,25,802,807,-88,0,469,652)
-  g.crop('wall',219,16,1450,912,365,0,1308,941)
+  g.crop('wall',219,16,1450,912,0,0,1673,941)
+  arch(g,-157,68,508,581,()=>{
+    g.crop('lens',335,0,807,935,0,0,578,588)
+  })
+  stone(g,-8,648,387)
   rect(c,'#ec4f1b22',0,0,1672,941)
-  g.crop('bloom',0,0,606,588,131,-217,490,510)
+  g.crop('bloom',0,0,606,588,241,-217,490,510)
   g.crop('pavers',0,0,1240,386,0,787,1672,236)
+  dot(c,'#62223d68',231,796,74,11)
+  g.crop('lemon',519,0,493,506,103,545,247,254)
   awning(g,690,75,307,'#bc3128',10*(s.red??8))
   awning(g,1224,67,299,'#145a50',14*(3+(s.green??1)))
   arch(g,447,126,204,266,()=>{
@@ -621,7 +686,7 @@ function outside(g){
   square(g)
   if(s.hatch)flights(c,87,786,468,394,15)
   const gust=looking?(s.reduced?1:smooth(sat((t-motion.peek)*1.6))):0
-  const left=1482-(s.sunFruit?0:676)+gust*34
+  const left=s.sunFruit?1482+gust*10:806+gust*34
   cord(c,'M730 451L1142 279H1507')
   wheel(g,748,451,1.28+gust*.37,53)
   rod(c,'M710 263H1558',14)
@@ -639,19 +704,15 @@ function outside(g){
   for(const x of [1173,1518]){rect(c,'#7e3521',x,594,52,197);rect(c,'#c3612d',x,594,15,197)}
   rect(c,'#5c2327',1141,567,441,64);rect(c,'#c0692d',1141,579,441,43);rect(c,'#ffcd72',1141,567,441,12)
   wash(g,1141,575,439,46)
-  const moved=ease(g,'crate',s.crate?1:0,4.3)
-  crate(g,1237+12*moved,493+205*moved,1.08)
+  if(s.crate)crate(g,1249,698,1.08)
+  else crate(g,1237,493,1.08)
   if(s.sunFruit&&!s.crate)glow(c,1335,456,149,'#fff27c77')
   dot(c,'#62223d68',1032,783,129,19)
   g.crop('vendors',0,0,511,1024,907,336,232,462)
-  if(g.current===1166){
-    fill(c,'#fbecd7','M943 565Q903 526 889 552L837 549L966 621Z')
-    peach(c,877,538,26)
-  }
   if(!up)g.nina(812,788,273)
   if(s.hatch&&(g.current===1177||g.t-motion.look<3)){
-    flash(c,168,167,33+13*Math.sin(t*4))
-    line(c,'#fffbb991',7,'M167 167L519 203')
+    flash(c,168,143,33+13*Math.sin(t*4))
+    line(c,'#fffbb991',7,'M168 143L519 203')
     flash(c,519,203,56+9*Math.sin(t*4))
   }
   if(looking){
@@ -661,12 +722,15 @@ function outside(g){
   g.crop('lemon',0,0,477,530,-173,525,302,326)
   dust(g)
 }
-const shore=[330,680],shutter=[1349,680],stairs=[1030,475]
+const shore=[330,680],shutter=[1349,680],haul=1513
 const houseSteps=[]
 for(let i=0;i<=9;i++)houseSteps.push([425+i*45,680-i*41])
 for(let i=8;i>=0;i--)houseSteps.push([1235-i*45,680-i*41])
-const firstSteps=[shutter,houseSteps[18],houseSteps[17],houseSteps[16],houseSteps[15],stairs]
-const overRoof=[stairs,...houseSteps.slice(0,15).reverse(),shore]
+const treads=houseSteps.map(([x,y])=>[x+(x<=830?-22.5:22.5),y])
+treads.splice(10,0,[852.5,311])
+const stairs=treads[14]
+const firstSteps=[shutter,...treads.slice(14).reverse()]
+const overRoof=[...treads.slice(0,15).reverse(),shore]
 const lit=p=>p.open&&p.high&&p.up&&p.door
 function check(g){
   const {p}=g
@@ -679,13 +743,14 @@ function check(g){
 }
 function crossing(g){
   const {p}=g
-  walk(g,'near',overRoof)
-  if(lit(p)&&!p.ladder){
-    p.ladder=true;motion.crossedAt=g.t
+  if(!lit(p)||p.ladder)return walk(g,'near',overRoof)
+  // A reload during the crossing must still let Nina trigger the ladder.
+  walk(g,'steps',overRoof,()=>{
+    p.place='near';p.ladder=true
     g.note(1652);g.sound.spot(12.83,.51,.6)
-    g.goal(1204)
+    wait(g,.4,()=>g.goal(1204))
     g.say([1203])
-  }
+  })
 }
 function atMirror(g){
   g.goal(S.act>2?'':'End of Act II · Progress saved')
@@ -701,7 +766,7 @@ function climb(g){
 }
 function storeActions(g){
   const {p}=g
-  const tool=name=>()=>{motion.route=[];motion.drag=0;p.tool=name}
+  const tool=name=>()=>{motion.drag=0;p.tool=name}
   if(p.tool==='shutter')return tools(g,false,'Close','Open','Let go',d=>{
     if(p.open===(d>0))return
     p.open=d>0;g.sound.spot(12.85,.32,.47);check(g)
@@ -712,7 +777,7 @@ function storeActions(g){
     if(p.high&&!p.up&&!p.stranded){p.stranded=true;g.say([1192])}
     check(g)
   })
-  const roof=()=>{motion.route=[];p.up=!p.up;g.sound.spot(12.88,.54,.45,.8);check(g)}
+  const roof=()=>{p.up=!p.up;g.sound.spot(12.88,.54,.45,.8);check(g)}
   switch(p.place){
     case 'near':return [
       ...(p.ladder?[['f',1204,()=>climb(g)]]:[]),
@@ -742,10 +807,11 @@ function storeActions(g){
   }
 }
 S.scenes.store={
-  mode:'nocturne',title:'Scenery store',unsafe:g=>g.p.place!=='near'||!!g.p.tool,
+  mode:'nocturne',title:'Scenery store',unsafe:g=>!!motion.until||g.p.place!=='near'||!!g.p.tool,
   enter(g){
     motion={}
     const {p,s}=g
+    g.art('climb')
     p.place??='near'
     p.open??=false;p.high??=false;p.up??=false;p.door??=false
     if(g.from!=='store'){p.place='near';p.tool=''}
@@ -789,6 +855,7 @@ S.scenes.store={
     if(g.p.place==='mirror')grip(g)
     else scenery(g)
     finish(g)
+    this.advance(g)
   }
 }
 function curtain(g,x,side){
@@ -835,14 +902,16 @@ function theatre(g){
   g.crop('workshop',900,540,607,415,6,662,246,168)
   g.crop('workshop',12,0,764,524,1379,684,318,218)
   curtain(g,0,1);curtain(g,1672,-1)
+  stone(g,1450,680,177)
 }
-function cutout(g,amount,door){
+function cutout(g,amount,door,streetY){
   const {c,p}=g
   dot(c,'#190c2899',827,794,165,21)
   rod(c,'M752 789L830 665L908 789M830 789V665',20)
   line(c,'#623328',12,'M732 789H927')
   for(const x of [751,830,909])rivet(c,x,786,7)
-  c.save();c.translate(830,680);c.scale(.24+.76*amount,.84+.16*amount);c.translate(-830,-680)
+  const sx=.24+.76*amount,sy=.84+.16*amount
+  c.save();c.translate(830,680);c.scale(sx,sy);c.translate(-830,-680)
   const shape='M425 680'+houseSteps.slice(1).map(([x,y])=>x<=830?'V'+y+'H'+x:'H'+x+'V'+y).join('')+'Z'
   fill(c,'#1a163bdf',shape)
   c.save();c.clip(new Path2D(shape))
@@ -875,9 +944,13 @@ function cutout(g,amount,door){
       line(c,honey,7,'M995 469H1028');rivet(c,1010,469,10)
       c.restore()
     }
-    if(!p.door&&p.high){
-      cord(c,'M1164 86L1013 469L1239 591',9)
-      rivet(c,1013,469,12)
+    if(!p.door&&(p.high||streetY<447)){
+      // The street moves in stage coordinates while the door scales with the house.
+      const anchorX=830+75+(1166-830)/sx,anchorY=680+22+(streetY+2-680)/sy
+      const latch=920+93*f
+      cord(c,`M${anchorX} ${anchorY}L${latch} 469L1137 591`,9)
+      rivet(c,1137,591)
+      rivet(c,latch,469,12)
     }
     if(p.ladder)fill(c,honey,'M908 557L919 533L929 557Z')
     c.restore()
@@ -894,9 +967,8 @@ function cutout(g,amount,door){
   line(c,honey,10,`M1290 571l${amount*47-24} -51`)
   dot(c,'#df4030',1266+47*amount,520,13)
 }
-function street(g,fold){
+function street(g,fold,y){
   const {c,p}=g
-  const y=mix(595,86,fold)
   c.save();c.translate(426,y)
   for(const x of [64,738])cord(c,`M${x} -6V-650`,6)
   for(let i=0;i<11;i++){
@@ -926,21 +998,26 @@ function street(g,fold){
     }
     c.restore()
   }
-  cord(c,'M1164 48H1581V560',8)
+  const loop=mix(508,566,fold)
+  cord(c,`M1164 48H1581V${loop}`,8)
   for(const x of [1164,1581])rivet(c,x,48,13)
-  if(p.tool==='rope')glow(c,1581,487,62,'#ffeb9aba')
-  cord(c,'M1581 527q-51 72 0 68q45 0 0 -68',12)
-  for(let i=0;i<3;i++)rivet(c,1581,509+i*10)
+  if(p.tool==='rope')glow(c,1575,loop+34,62,'#ffeb9aba')
+  cord(c,`M1581 ${loop}q-51 72 0 68q45 0 0 -68`,12)
+  for(let i=0;i<3;i++)rivet(c,1581,loop-18+i*10)
+  return [1557,loop+38]
 }
-function light(g,open,high,up,door){
+const start=[1498,744],end=[289,184]
+function beamHit(streetY,up,door){
+  const slope=(start[1]-end[1])/(start[0]-end[0])
+  const edge=end[0]+(streetY+11-end[1])/slope
+  const x=Math.max(edge>=416?Math.min(edge,1246):0,up<.8?892:door<.8?937:289)
+  return [x,end[1]+(x-end[0])*slope]
+}
+function light(g,open,[x,y]){
   const {c,p}=g
-  const start=[1498,722],end=[289,184]
-  const at=x=>mix(end[1],start[1],(x-end[0])/(start[0]-end[0]))
-  const x=high<.45?1210:up<.8?892:door<.8?937:289
-  const y=at(x)
   c.save()
   c.globalCompositeOperation='lighter'
-  const ray=`M1498 722L${x} ${y}`
+  const ray=`M${start[0]} ${start[1]}L${x} ${y}`
   const power=x===289?open:.25+.75*open
   c.globalAlpha=sat(power)
   line(c,'#fd621a24',47,ray);line(c,'#ffab2b43',27,ray)
@@ -948,27 +1025,27 @@ function light(g,open,high,up,door){
   glow(c,x,y,79,'#ff681ad1');dot(c,'#ff6c13cf',x,y,25,14)
   dot(c,'#fff8bc',x,y,9)
   if(x===289&&open>.8){
-    fill(c,'#ffd86044','M289 184L380 298L274 397Z')
-    rect(c,'#ffdc7e53',244,300,136,101)
-    glow(c,312,351,135,'#ffe9a54a')
+    fill(c,'#ffd86029','M289 184L380 298L274 397Z')
+    glow(c,312,351,135,'#ffe9a52a')
     flash(c,289,184,34)
   }
   c.restore()
   for(const [r,col] of [[61,iron],[54,honey],[47,gold],[41,'#442039']])dot(c,col,...start,r)
   const h=5+open*36
   dot(c,ivory,...start,39,h)
-  line(c,'#782933',6,`M1462 ${722-h}h72M1462 ${722+h}h72`)
+  line(c,'#782933',6,`M1462 ${start[1]-h}h72M1462 ${start[1]+h}h72`)
   if(open>.5)glow(c,...start,78,'#fff87abd')
-  else rod(c,'M1497 684V760',6)
-  cord(c,'M1448 583L1497 722')
-  wheel(g,1448,583,open*2.73,51,p.tool==='shutter')
+  else rod(c,`M1497 ${start[1]-38}v76`,6)
+  cord(c,`M1457 573L1497 ${start[1]}`)
+  return crank(g,1457,573,open,p.tool==='shutter')
 }
-function glass(g){
-  const {c,p}=g
+function glass(g,lever){
+  const {c}=g
   arch(g,185,35,168,189,()=>{
     g.crop('booth',438,8,690,487,0,-7,168,198)
   })
   stone(g,149,223,238)
+  reachLever(g,lever)
   line(c,'#462339',34,'M215 131Q222 160 266 174')
   line(c,'#ca785b',22,'M228 148Q236 167 267 174')
   c.save();c.translate(289,184);c.rotate(-.29)
@@ -980,22 +1057,36 @@ function glass(g){
   c.restore()
   if(g.current===1177)flash(c,289,184,55)
 }
-function releaseLever(g){
+function leverPosition(g,hit){
+  const {p}=g
+  const turn=p.ladder?1:motion.after?smooth(sat(1+(g.t-motion.until)*5)):0
+  const drop=!p.ladder?0:motion.after?smooth(progress(g)):1
+  return {angle:turn*1.37,drop,ready:lit(p)&&hit[0]===end[0]}
+}
+function reachLever(g,{angle,drop,ready}){
+  const {c}=g
+  if(!ready||drop===1)return
+  const x=mix(309+46*Math.cos(angle),289,drop),y=mix(350+46*Math.sin(angle),179,drop)
+  const arm=mix(399-angle*15,289,drop),elbow=mix(271,179,drop)
+  const sleeve=`M289 179L${arm} ${elbow}L${x} ${y}`
+  line(c,ink,25,sleeve);line(c,'#1a3050',19,sleeve)
+  line(c,'#3e6382',4,`M287 182L${arm-6} ${elbow}L${x-2} ${y-9}`)
+  line(c,honey,5,`M${x+3} ${y-24}l16 8`)
+  dot(c,'#ce7957',x,y,12)
+}
+function releaseLever(g,{angle,drop,ready}){
   const {p,c}=g
   c.save()
   c.translate(309,350)
-  const turn=p.ladder?(g.s.reduced?1:smooth(sat((g.t-(motion.crossedAt??-4)-1.4)*5))):0
-  c.rotate(turn*1.37)
+  c.rotate(angle)
   for(const [r,col] of [[36,iron],[31,gold],[26,'#763421']])dot(c,col,0,0,r)
   line(c,iron,20,'M-46 0H46');line(c,honey,11,'M-46 0H46')
   rivet(c,0,0,11)
-  if(lit(p)){
-    line(c,ink,17,'M91 -14L44 -4')
+  if(ready&&!p.ladder){
     for(let i=0;i<4;i++)line(c,'#ef976b',6,'M'+(35+6*i)+' -9v13')
   }
   c.restore()
   if(p.ladder){
-    const drop=g.s.reduced?1:smooth(sat((g.t-(motion.crossedAt??-4)-1.6)*2.6))
     for(const x of [219,314])cord(c,`M${x} 219v${462*drop}`,12)
     for(let i=0;i<13;i++){
       const y=228+i*36
@@ -1008,16 +1099,24 @@ function releaseLever(g){
 }
 function scenery(g){
   const {p}=g
-  const open=ease(g,'open',+p.open),high=ease(g,'high',+p.high,4.8)
+  const rope=p.tool==='rope'
+  const approach=motion.approach=g.s.reduced?+rope:sat((motion.approach||0)+(rope?1:-1)*g.dt*5)
+  const open=ease(g,'open',+p.open)
+  const high=rope&&approach<1?motion.high??+p.high:ease(g,'high',+p.high,4.8)
+  const streetY=mix(595,86,high)
   const up=ease(g,'up',+p.up,5),door=ease(g,'door',+p.door)
   theatre(g)
-  cutout(g,up,door)
-  street(g,high)
-  glass(g)
-  light(g,open,high,up,door)
-  releaseLever(g)
+  cutout(g,up,door,streetY)
+  const hit=beamHit(streetY,up,door)
+  const lever=leverPosition(g,hit)
+  glass(g,lever)
+  const grip=light(g,open,hit)
+  const loop=street(g,high,streetY)
+  releaseLever(g,lever)
   dust(g)
-  walker(g,p.place==='near'?shore:p.place==='far'?shutter:stairs,166,p.place==='near'?1:-1)
+  if(approach===1)wind(g,haul,shutter[1],166,loop)
+  else if(approach)g.nina(mix(shutter[0],haul,approach),shutter[1],166,rope?1:-1,true)
+  else walker(g,p.place==='near'?shore:p.place==='far'?shutter:stairs,166,p.place==='steps'?-1:1,false,grip)
 }
 function grip(g){
   const {c}=g

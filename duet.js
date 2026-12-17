@@ -16,7 +16,10 @@ const names=['Nina','Lina'], shapes=['fish','key','shell','gull']
 let room,c,hover,focus,motion,spin,bump
 const last=()=>room.start.length
 const here=(p,i=p.walk)=>room.wheels[i][p.pos[i]]
-const together=p=>p.pos.every(n=>n===last())
+const progress=(g,m,duration)=>m&&!g.s.reduced?clamp((g.t-m.t)/duration):1
+const stride=(g,i)=>progress(g,motion[i],.59)
+const rotationTime=g=>progress(g,spin,.48)
+const together=g=>g.p.pos.every((n,i)=>n===last()&&stride(g,i)===1)
 const finished=p=>p.touch.every(Boolean)
 const start=()=>({walk:0,pos:[0,0],own:room.start.slice(),touch:[false,false],trip:'',door:false})
 function settle(){
@@ -73,7 +76,12 @@ function enter(g,layout){
   settle()
   if(!g.p.pos)Object.assign(g.p,start(),{ready:room===tower})
   goal(g)
-  if(room===harbour&&!g.p.talked){g.art('glassvisit');conversation(g)}
+  for(const key of ['corte','stone','portonight',room===harbour?'peachsky':'indigo'])g.art(key)
+  if(room===harbour&&!g.p.talked){
+    g.art('afterglow')
+    g.art('glassvisit')
+    conversation(g)
+  }
 }
 function choose(g,i){
   g.p.walk=i
@@ -90,9 +98,14 @@ function tug(g){
     goal(g)
   })
 }
+function canTurn(g,k){
+  const i=g.p.walk,other=1-i
+  return k!=null&&stride(g,i)===1&&rotationTime(g)===1&&
+    (motion[other]?.shape!==k||stride(g,other)===1)
+}
 function turn(g){
   const p=g.p,i=p.walk,k=here(p)
-  if(k==null)return
+  if(!canTurn(g,k))return
   remember(p)
   p.own[k]=1-p.own[k]
   spin={shape:k,t:g.t}
@@ -126,20 +139,22 @@ function edge(g,i,d,k){
     g.say([i?1430:1431])
   }
 }
+function canStep(g,d){
+  const i=g.p.walk,n=g.p.pos[i],to=n+d
+  return to>=0&&to<=last()&&stride(g,i)===1&&
+    (spin?.shape!==room.gaps[i][Math.min(n,to)]||rotationTime(g)===1)
+}
 function step(g,d){
   const p=g.p,i=p.walk,n=p.pos[i],to=n+d
-  if(to<0||to>last())return
+  if(!canStep(g,d))return
   const k=room.gaps[i][Math.min(n,to)]
   if(p.own[k]!==i){edge(g,i,d,k);return}
   remember(p)
   p.pos[i]=to
   p.touch[i]=false
-  motion[i]={from:n,t:g.t,first:!p.skipped&&i===1}
+  motion[i]={from:n,shape:k,t:g.t}
   g.sound.spot(d>0?5.18:5.51,.16,.34,i?.94:1.14)
-  if(room===harbour){
-    if(i===1)p.skipped=true
-    return
-  }
+  if(room===harbour)return
   if(i&&to===4)p.door=true
   goal(g)
   const trip=p.trip
@@ -160,7 +175,7 @@ function step(g,d){
 }
 function touch(g){
   const p=g.p,i=p.walk
-  if(p.pos[i]!==last()||p.touch[i])return
+  if(p.pos[i]!==last()||p.touch[i]||stride(g,i)<1)return
   remember(p)
   p.touch[i]=true
   if(room===harbour){
@@ -174,7 +189,7 @@ function touch(g){
     goal(g)
     knock(g);knock(g,.29)
     g.say([1460],()=>g.go('lenses'))
-  }else if(!together(p)&&!p.bedtime){
+  }else if(!together(g)&&!p.bedtime){
     p.bedtime=true
     g.say([1435,1436,1437])
   }
@@ -184,14 +199,15 @@ function actions(g){
   if(!p.ready)return [['f',1345,()=>tug(g)]]
   if(finished(p))return [['f',room===tower?1461:1366,()=>g.go(room===tower?'lenses':'loft')]]
   const list=names.map((name,j)=>[String(j+1),name,()=>choose(g,j)])
+  if(stride(g,i)<1)return list
   for(const [key,d] of [['arrowleft',-dir(i)],['arrowright',dir(i)]]){
-    if(n+d>=0&&n+d<=last())list.push([key,d>0?'Ahead':'Back',()=>step(g,d)])
+    if(canStep(g,d))list.push([key,d>0?'Ahead':'Back',()=>step(g,d)])
   }
   const atDoor=n===last()&&!p.touch[i]
-  if(k!=null)list.push(['f','Turn the '+shapes[k]+' plank',()=>turn(g)])
-  if(atDoor)list.push([k==null?'f':'h',room===harbour?1361+i:together(p)?1457+i:1434,()=>touch(g)])
+  if(canTurn(g,k))list.push(['f','Turn the '+shapes[k]+' plank',()=>turn(g)])
+  if(atDoor)list.push([k==null?'f':'h',room===harbour?1361+i:together(g)?1457+i:1434,()=>touch(g)])
   if(k!=null&&!atDoor)list.push(['shift',1426,()=>{if(g.keys.has('shift'))focus=null;else inspect(g,k)}])
-  if(room===tower&&n===4&&!together(p))list.push(['v',1439,()=>{focus=focus===-1?null:-1}])
+  if(room===tower&&n===4&&!together(g))list.push(['v',1439,()=>{focus=focus===-1?null:-1}])
   return list
 }
 function keyboard(g,k){
@@ -421,7 +437,7 @@ function plank(g,k,a,lit){
 function rotation(g,k){
   const {p}=g,a=p.own[k]
   if(spin?.shape!==k)return a
-  const t=g.s.reduced?1:ease((g.t-spin.t)/.48)
+  const t=ease(rotationTime(g))
   if(p.tug)return a+(.47-a)*t
   if(spin.release)return a+(.47-a)*(1-t)
   return (1-a)*(1-t)+a*t
@@ -455,7 +471,7 @@ function bridge(g,i,n,lit){
 }
 function pier(g,i,n,lit){
   const [x,y]=point(i,n),r=radius(),k=room.wheels[i][n]
-  const active=g.p.pos[i]===n&&g.p.walk===i&&!finished(g.p)
+  const active=g.p.pos[i]===n&&g.p.walk===i&&stride(g,i)===1&&!finished(g.p)
   c.save()
   c.translate(x,y)
   c.save()
@@ -500,22 +516,18 @@ function pier(g,i,n,lit){
   }
   c.restore()
 }
-function hand(x,y,z,d,skin,hook=false){
-  c.save();c.translate(x,y);c.scale(z*d*.87,z)
-  const edge=skin?'#7d3828':'#b1e7eb',fill=skin?shade(-82,136,'#ffe6ad','#f39f58','#bd5935'):'#8dd7e5'
+function handprint(y,hook){
+  c.save();c.translate(3,y);c.scale(.41*.87,.41)
+  const edge='#b1e7eb',fill='#8dd7e5'
   const fingers=['M-21 7L-28 -64','M-5 0L-7 -78','M11 4L13 -67',hook?'M25 9Q41 -45 30 -52L17 -49':'M24 8L30 -49','M-17 16L-49 -16']
   for(const f of fingers)path(f,edge,17)
   const box='M-26 -6Q-32 11 -15 35L-17 50Q0 56 18 46L16 36Q34 24 30 -10Q16 -28 -26 -6Z'
   path(box,edge,4);path(box,fill)
   for(const f of fingers)path(f,fill,13)
-  if(skin){
-    path('M-20 11Q-10 15 -7 27M-10 2Q10 4 22 -7M-16 38Q-5 43 16 37','#98392878',2)
-    path('M-31 -62l2 10M-9 -76v10M11 -64v10M26 -47v8','#fff9c7bb',4)
-  }
   c.restore()
 }
 function door(g,i){
-  const p=g.p,open=p.touch[i],both=together(p)
+  const p=g.p,open=p.touch[i],both=together(g)
   const [x,y]=point(i,last())
   c.save()
   c.translate(x+dir(i)*39,y+1)
@@ -529,7 +541,7 @@ function door(g,i){
     c.save()
     c.globalAlpha=both||open?1:.59
     if(both||open)glow(0,py,79,'#ffea8ba8')
-    hand(3,py,open?.25:.41,1,open,both)
+    if(!open)handprint(py,both)
     c.restore()
     if(i)path('M-12 -114Q0 -108 11 -115','#ffe4bcb6',2)
     if(open)glow(0,py,78,'#ffe99170')
@@ -550,38 +562,54 @@ function door(g,i){
   }
   c.restore()
 }
-function lina(g,x,y,h,d,walk=0,lean=0){
+function linaAtGlass(g,x,y,h){
   c.save()
   c.translate(x,y)
-  c.rotate((lean+.034*walk)*d)
-  c.scale(d*h/984,h/984)
-  g.crop('players',1004,0,532,1018,-248,-1006,532,1018)
+  c.scale(-h/984,h/984)
+  c.translate(-1252,-1006)
+  const arm='M1300 348Q1357 388 1420 402Q1440 401 1446 373L1430 354L1310 310Z'
+  path(arm,'#963d26',4)
+  path(arm,shade(323,80,'#ffc380','#f29e51','#c3552a'))
+  stamp(1424,380,1,-1.41,()=>{
+    c.scale(1.36,1)
+    c.translate(-1331,-401)
+    c.clip(new Path2D('M1316 395Q1327 378 1350 382H1520V460H1424V435L1313 416Z'))
+    g.crop('players',1313,378,207,82,1313,378,207,82)
+  })
+  c.clip(new Path2D('M1004 0H1536V345L1318 350L1297 411L1295 429L1331 442L1352 436L1424 452L1536 480V1018H1004Z'))
+  g.crop('players',1004,0,532,1018,1004,0,532,1018)
   c.restore()
+}
+function ninaAtGlass(g,x,y,h){
+  stamp(x,y,h/397,0,()=>{
+    g.crop('steps',887,0,351,440,-231,-418,351,440)
+    c.translate(118,-265)
+    c.rotate(-1.18)
+    g.crop('steps',1232,125,44,40,-4,-28,44,40)
+  })
 }
 function actor(g,i){
   const {p}=g,n=p.pos[i],m=motion[i]
-  const t=m&&!g.s.reduced?clamp((g.t-m.t)/.59):1
+  const t=stride(g,i)
   const h=height(i),active=p.walk===i
   const facing=m&&t<1&&m.from>n?-1:1
   const [x,y]=point(i,m?m.from+(n-m.from)*ease(t):n)
-  const skip=Math.sin(t*Math.PI)
   const peeking=bump&&bump.i===i&&!g.s.reduced?bump.d*Math.sin(clamp((g.t-bump.t)/.48)*Math.PI)*18:0
-  const v=y-skip*(m?.first||!i?24:9)
   const onGlass=room===tower&&p.touch[i]
-  const u=x+dir(i)*(peeking+(onGlass?11:-12))
-  if(active)glow(u,v-h*.58,112,'#ffe995a6')
-  oval(u,y+2,h*.23,'#511e4480',7)
-  if(i)lina(g,u,v,h,-facing,Math.sin(t*tau),onGlass?.085:0)
-  else g.nina(u,v,h,facing,t<1)
-  if(onGlass&&!i){
-    const palmY=y-96
-    path('M'+(x-dir(i)*4)+' '+(y-h*.46)+'L'+(x+dir(i)*35)+' '+(palmY+14),'#ac5434',11)
-    path('M'+(x-dir(i)*4)+' '+(y-h*.46-2)+'L'+(x+dir(i)*35)+' '+(palmY+12),'#f6b46b',8)
-    hand(x+dir(i)*39,palmY,.20,dir(i),true,together(p))
-  }
+  const u=onGlass?x:x+dir(i)*(peeking-12)
+  if(active)glow(u,y-h*.58,112,'#ffe995a6')
+  if(i||onGlass)oval(u,y+2,h*.23,'#511e4480',7)
+  if(i&&onGlass)linaAtGlass(g,u,y,h)
+  else if(!i&&onGlass)ninaAtGlass(g,u,y,h)
+  else if(t<1){
+    const run=632/last(),rise=144*facing/last()
+    if(i)g.lina(u,y,h,-facing,ease(t)*8/last(),[79,-rise*last()/8])
+    else g.crossingNina(u,y,h,facing,ease(t),run,rise)
+  }else if(i)g.lina(u,y,h,-facing)
+  else g.nina(u,y,h,facing)
   if(!finished(p)){
-    type(names[i],u,v-h-14,active?27:23,active?milk:'#ffcfad')
-    if(active)path('M'+u+' '+(v-h-45)+'l-8 -8h16Z',sun)
+    type(names[i],u,y-h-14,active?27:23,active?milk:'#ffcfad')
+    if(active)path('M'+u+' '+(y-h-45)+'l-8 -8h16Z',sun)
   }
 }
 function facesOnRail(g,i){
@@ -606,6 +634,16 @@ function facesOnRail(g,i){
 }
 function gallery(g){
   const p=g.p,shift=g.keys.has('shift')
+  let refresh=false
+  for(let i=0;i<2;i++)if(motion[i]&&stride(g,i)===1){
+    motion[i]=null
+    refresh=true
+  }
+  if(spin&&!p.tug&&rotationTime(g)===1){
+    spin=null
+    refresh=true
+  }
+  if(refresh&&!g.busy)g.refresh()
   const traced=!p.ready?fish:shift?(hover??here(p)):focus
   const highlighted=k=>k!=null&&(traced===-1||k===traced)
   walls(g)
@@ -672,15 +710,14 @@ function faces(g){
   path(bib,shade(248,93,'#595348','#423d38','#1d2828'))
   path('M250 257L250 322L281 322','#9c793a',1)
   if(teeth){
-    path('M282 102Q287 107 294 105Q288 117 282 102Z','#7f3926')
-    path('M283 104L293 106L292 109L289 109L288 110L286 108Z','#fffae6')
+    c.clip(new Path2D('M281 102Q286 101 294 105L292 112Q283 112 281 102Z'))
+    g.crop('steps',1177,107,14,12,280,101,14,11)
   }
   c.restore()
   c.save()
   c.translate(1057,257-breath)
   c.rotate(-.17);c.scale(-1.79,1.79);c.translate(-292,-145)
   g.crop('players',1004,0,532,1018,0,0,532,1018)
-  if(teeth)path('M279 164L288 161L287 167L282 169Z','#fff8e0')
   c.restore()
   c.restore()
   path('M836 256V632','#fffbc7bd',5)

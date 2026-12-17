@@ -79,6 +79,7 @@ function caseOfLenses(x,y,k){
     shape('M-24 -37Q-6 -57 4 -38Q-4 -21 -24 -37ZM-12 -38L-19 -52M13 -31L16 -45L35 -41Z',null,'#f6b354a0',2)
   })
 }
+const pivotHeight=316,glassCenter=115
 function lantern(g,x,y,z,angle,reverse,lit,turn=0){
   local(x,y,z,()=>{
     if(reverse)c.scale(-1,1)
@@ -89,7 +90,7 @@ function lantern(g,x,y,z,angle,reverse,lit,turn=0){
     box(-10,-263,6,201,gold)
     box(2,-263,4,201,'#d17229')
     for(const y of [-60,-86,-218,-234,-260])box(-26,y-7,52,15,brass(y-7,15),3,ink,2)
-    local(0,-316,1,()=>{
+    local(0,-pivotHeight,1,()=>{
       if(lit)glow(107,0,151,'#ffde76e0')
       box(-118,-44,35,89,brass(-44,89),11,ink,4)
       box(-95,-67,175,134,wash(-67,134,'#7a3218','#ffc052','#ffe898','#ab501e','#501f25','#933a24'),25,ink,5)
@@ -103,7 +104,7 @@ function lantern(g,x,y,z,angle,reverse,lit,turn=0){
       oval(110,0,45,82,brass(-82,164),ink,5)
       oval(113,0,37,72,lit?'#ffcf58':'#184550',ink,5)
       if(lit){
-        oval(115,0,31,65,'#fff7b2','#ff961b',4)
+        oval(glassCenter,0,31,65,'#fff7b2','#ff961b',4)
         oval(117,0,24,58,'#ffffe9','#ffcd55',4)
         glow(133,0,75,'#fffcb8f0')
       }
@@ -128,9 +129,11 @@ function arm(g,x,y,u,v,rest=false){
   c.rotate(Math.atan2(v-y,Math.abs(u-x))-Math.atan2(130,190))
   const size=Math.hypot(v-y,u-x)/230
   c.scale(size,size);c.translate(-1200,-360)
-  shape('M1179 366Q1199 334 1224 357L1228 376L1193 383Z',wash(350,29,'#ab5024','#ea934e','#f7ac57'))
+  if(rest)oval(1200,360,21,21,wash(339,24,'#b45523','#eb8840','#f69a50'))
+  else shape('M1179 366Q1199 334 1224 357L1228 376L1193 383Z',wash(350,29,'#ab5024','#ea934e','#f7ac57'))
   c.save()
-  c.clip(new Path2D('M1181 366L1224 347L1241 395L1326 440L1321 468Q1220 442 1218 426Z'))
+  const cuff=rest?'M1187 375L1226 356':'M1181 366L1224 347'
+  c.clip(new Path2D(cuff+'L1241 395L1326 440L1321 468Q1220 442 1218 426Z'))
   g.crop('players',1160,337,272,178,1160,337,272,178)
   c.restore()
   if(rest){
@@ -148,10 +151,16 @@ function rosa(g,x,y,h,dir=-1,holding=false){
     g.crop('supper',50,76,326,740,-163,-724,326,740)
   })
 }
-function reaching(g,x,y,h,dir){
+function reaching(g,x,y,h,dir,recoil=null){
   oval(x,y,h*.27,h*.04,'#30152e58')
   local(x,y,h/397,()=>{
-    c.scale(dir,1);g.crop('steps',887,0,441,440,-231,-418,441,440)
+    c.scale(dir,1)
+    // The walking frame has a closed fist. Swap the forearm at the elbow for the knock.
+    if(recoil!==null){
+      local(75,-254,1,()=>g.crop('steps',271,642,65,29,-4,-12,65,29),-.28-.63*recoil)
+      c.clip(new Path2D('M-231 -418H210V-292H78V22H-231Z'))
+    }
+    g.crop('steps',887,0,441,440,-231,-418,441,440)
   })
 }
 function dusk(){
@@ -193,17 +202,54 @@ function sea(g,x,y,k,met,flash=0){
     paintedSun(g,met)
   })
 }
-window.Sunset.lookoutAtDusk=(g,fromKitchen=false)=>{
+let foreground
+function lookoutForeground(g){
+  const view=g.art('station')
+  if(!view)return
+  if(!foreground){
+    // The roof, flowers and model boat share a layer with the daytime sky and water.
+    foreground=document.createElement('canvas')
+    foreground.width=900;foreground.height=590
+    const brush=foreground.getContext('2d')
+    brush.translate(-500,0)
+    const eaves='M510 0H866V267H748V305H633V342H510ZM1120 0H1400V145H1150V80H1120Z'
+    const boat='M874 536H885L926 463L920 456L931 459V439H936L963 461V466H953V482L992 537H997L985 558H882Z'
+    const flowers='M980 576V535H1030V520L1115 490V534H1140V420H1214V590H1102V576Z'
+    brush.clip(new Path2D(eaves+boat+flowers))
+    brush.drawImage(view,0,0)
+    const pixels=brush.getImageData(0,0,foreground.width,foreground.height),d=pixels.data
+    for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue
+      const red=d[i],green=d[i+1],blue=d[i+2]
+      const y=i/(foreground.width*4)
+      if(y>=420)d[i+3]*=clamp((red-blue+25)/40)
+      else{
+        const sky=y<145?clamp((blue-red+10)/45):clamp((blue-135)/60)
+        d[i+3]*=1-sky*clamp((green-45)/75)
+      }
+    }
+    brush.putImageData(pixels,0,0)
+  }
+  c.drawImage(foreground,500,0)
+}
+window.Sunset.lookoutView=(g,fromKitchen,evening)=>{
   c=g.c
   g.cover('station')
   c.save()
-  c.clip(new Path2D('M506 -20H1238L1184 72L1218 142L1226 407L1198 546L1121 574L1093 573L1082 526L1112 516L1107 501L1034 530L1039 538L1072 531L1055 571L960 571L989 554L993 545L941 456L933 443L884 537L879 545L907 571L780 576Q757 546 789 533L776 494L744 498L717 529L748 569L717 575L563 578L557 450L547 445L548 431Q571 415 577 376L581 366L573 343L542 332L571 253L692 219L704 157L794 122Z'))
-  g.image('peachsky',491,-20,1260,630)
+  c.clip(new Path2D('M510 0H1398L1218 132L1211 407V590H1102V571H723L702 553L673 554L650 572L569 580L554 552L543 544L536 503L546 491L557 482L553 471L542 467L538 414Q554 392 566 359Q578 336 592 349L592 342L542 332L518 235Z'))
+  g.image(evening?'peachsky':'marina',491,-20,1260,630)
+  lookoutForeground(g)
   c.restore()
   c.save()
-  c.clip(new Path2D('M587 349L596 349L596 364Q610 369 612 389Q614 415 631 430L629 436H550L550 430Q572 411 571 384Q574 369 587 364ZM585 431H594V464H585Z'))
+  const bell='M586 345H597V363L602 365V372Q616 375 615 391Q616 414 632 432V437Q616 441 598 441L600 450L595 456V525L598 534L595 538L601 555Q591 561 582 555L587 538L584 532L588 525L586 456L582 449L585 441Q563 441 548 437L550 430Q565 413 567 385Q567 377 580 372L582 364H586Z'
+  const globe='M762 488H768V494A36 36 0 0 1 800 526L807 529L800 533A36 36 0 0 1 770 566L772 578H756L759 566A36 36 0 0 1 728 533L720 530L728 526A36 36 0 0 1 762 494Z'
+  const sails='M887 535L926 463L932 467V534Q910 531 887 535ZM934 481L945 533H934ZM947 538L951 484L983 539Z'
+  const telescope='M1039 527L1050 524H1056L1104 501Q1111 501 1113 516L1058 533L1055 536L1046 537Q1039 545 1039 527Z'
+  c.clip(new Path2D(bell+globe+sails+telescope))
   g.cover('station')
   c.restore()
+  shape('M879 537L933 445L951 461L994 539M933 445L950 497',null,'#fbd897ba',1)
+  if(!evening)return
   c.save()
   c.globalCompositeOperation='multiply'
   box(0,0,518,546,wash(0,546,'#f5bbff50','#ff9447d5','#ff7f4880','#df6a3700'))
@@ -211,7 +257,7 @@ window.Sunset.lookoutAtDusk=(g,fromKitchen=false)=>{
   box(0,0,W,H,wash(0,H,'#59114048','#ec6b301b','#c2433a46','#28103375'))
   g.crop('bloom',628,0,618,618,488,-61,344,353)
   g.crop('lemon',1024,515,509,502,1154,93,233,312)
-  if(!g.s.reunited||!fromKitchen){
+  if(fromKitchen?!g.s.reunited:g.s.unbolted){
     const lamp=fromKitchen?1281:1196
     rosa(g,1281,753,390,-1,true)
     caseOfLenses(1449,768,.75)
@@ -256,9 +302,22 @@ function reunion(g,elapsed){
   canopy(g)
   g.crop('bloom',633,2,621,619,1315,-134,475,448)
   if(seated){
-    const silhouettes='M80 550Q157 546 178 518Q234 511 277 572L370 592Q354 564 338 546Q292 538 334 488Q355 460 396 453Q407 412 471 389Q533 325 600 406Q651 451 602 505Q621 551 573 591L576 620L630 648L661 551L711 540L678 698L636 772L374 787L399 658Q244 706 201 595L129 569ZM1017 676L1033 594L1081 561Q1027 548 1033 485Q984 466 1027 389Q1046 353 1076 353Q1154 271 1242 401Q1317 437 1258 524L1299 530Q1411 478 1434 644L1490 785H991Z'
-    c.save();c.translate(0,156);c.clip(new Path2D(silhouettes))
+    const girl=`M80 550Q156 546 166 523Q235 506 277 572L378 596L436 613L450 600
+      Q394 601 380 550Q358 568 352 534Q349 510 403 491
+      Q340 501 326 545Q309 538 332 503L311 503Q353 492 363 477Q322 476 308 498
+      Q316 457 369 461Q407 461 418 416Q445 373 489 376Q534 366 574 389
+      Q630 399 615 449Q620 483 604 501Q621 552 565 578L552 591Q575 600 586 625
+      Q612 628 630 655Q653 606 658 579Q653 548 672 536Q678 521 687 533Q706 524 705 543
+      Q712 574 683 592Q680 710 646 716Q642 764 619 764L405 701L417 655
+      Q250 701 215 589L129 569Z`
+    const grandmother=`M1016 677L1032 606Q1055 562 1100 565L1071 549Q1058 550 1058 535
+      Q1040 518 1038 469Q1018 446 1034 403Q1014 360 1063 352
+      Q1077 323 1107 329Q1138 316 1156 330Q1197 332 1231 372Q1265 392 1257 418
+      Q1273 441 1267 479Q1280 514 1244 526L1274 532Q1305 525 1305 531
+      Q1340 495 1415 571L1420 618L1450 680L1062 785Z`
+    c.save();c.translate(0,156);c.clip(new Path2D(girl+grandmother))
     g.image('watch',0,0,W,H)
+    shape('M678 536Q679 522 689 529L696 534L690 540L676 546Z',wash(526,19,'#ffd19a','#ffaf74','#f99456'))
     c.restore()
     if(flashed)beam(704,549,609,319,8,'#ffeb8dc9')
     lantern(g,831,933,1.14,-.27,true,flashed,-.32)
@@ -412,6 +471,32 @@ function bolt(q,angle,turn,ajar,lift=0){
     for(const v of [-39,39])oval(u,y+v,4,4,'#dc995d')
   }
 }
+function doorFace(g,lit,travel){
+  c.save()
+  c.translate(-145,85);c.scale(289/179,636/397);c.translate(-1377,-339)
+  g.crop('station',1377,339,179,397,1377,339,179,397)
+  // The original crescent spans the joint. Restore the wood so the fitting can move with one leaf.
+  g.crop('station',1437,385,59,6,1437,385,59,43)
+  g.crop('station',1449,455,35,10,1449,428,35,20)
+  g.crop('station',1422,428,15,21,1434,428,15,21)
+  g.crop('station',1496,428,15,21,1484,428,15,21)
+  // The handles only show on the other side, so extend the stiles from the lower panels.
+  g.crop('station',1450,618,34,80,1450,531,34,80)
+  c.restore()
+  line(0,269,0,728,ink,4)
+  box(-136,298,132,37,'#122f34',8,ink,3)
+  box(5,298,55,37,'#122f34',8,ink,3)
+  box(-76-26*travel,306,120,18,brass(306,18),3,ink,2)
+  for(const x of [-100,-24,31]){
+    box(x-12,288,24,57,'#184052',6,'#48242a',3)
+    for(const h of [296,337])screw(x,h,4)
+  }
+  pin(-7-26*travel,315,-travel*1.12,12)
+  if(lit)local(-51,0,1,()=>{
+    glow(0,211,105,'#fcce5ed5')
+    shape('M13 178A34 34 0 1 0 37 221A30 30 0 0 1 13 178Z','#ffffc5','#ffbc3a',3)
+  })
+}
 function door(g,opening,lit,travel){
   c.save()
   c.translate(497,0)
@@ -421,32 +506,40 @@ function door(g,opening,lit,travel){
   c.clip(aperture)
   box(-148,73,299,655,'#2c1a33')
   if(opening){
-    g.image('calce',-123,91,277,593)
-    box(-123,91,277,593,'#551e4099')
-    line(-140,220,-140,706,'#ffaf46',8)
-  }
-  c.translate(-143,0)
-  c.scale(1-opening,1)
-  c.translate(143,0)
-  g.crop('station',1377,339,179,397,-145,85,289,636)
-  for(const [x,dx] of [[-34,1385],[2,1507]]){
-    g.crop('station',dx,508,20,114,x,356,33,186)
-  }
-  line(0,269,0,728,ink,4)
-  box(-136,298,274,37,'#122f34',8,ink,3)
-  box(-118-37*travel,306,218,18,brass(306,18),3,ink,2)
-  for(const x of [-83,28,98]){
-    box(x-12,288,24,57,'#184052',6,'#48242a',3)
-    for(const h of [296,337])screw(x,h,4)
-  }
-  pin(-3-37*travel,315,-travel*1.12,12)
-  if(lit){
-    glow(0,211,105,'#fcce5ed5')
-    shape('M13 178A34 34 0 1 0 37 221A30 30 0 0 1 13 178Z','#ffffc5','#ffbc3a',3)
-  }
+    box(-123,91,277,623,wash(91,623,'#21132a','#481e3b','#ffac51'))
+    for(const side of [-1,1]){
+      c.save()
+      c.translate(side*143*opening,0)
+      c.scale(1-opening,1)
+      c.beginPath();c.rect(0,0,side*146,727);c.clip()
+      doorFace(g,lit,travel)
+      c.restore()
+      const edge=side*143*opening
+      line(edge,90,edge,714,side<0?'#8f5834':'#3a2129',5)
+    }
+  }else doorFace(g,lit,travel)
   c.restore()
   g.crop('lemon',1021,516,515,490,-303,-89,589,515)
   c.restore()
+}
+function openDoors(g){
+  const leaf='M0 723V233C0 145 65 71 149 71V743Z'
+  for(const side of [-1,1]){
+    c.save()
+    c.translate(side<0?848:1355,0);c.scale(side,1)
+    shape(leaf,'#231926','#361c2a',12)
+    c.save()
+    c.clip(new Path2D(leaf))
+    c.transform(1,20/149,0,1,0,0)
+    if(side>0){c.translate(149,0);c.scale(-1,1)}
+    g.crop('station',side<0?1378:1466,339,88,397,0,50,149,675)
+    box(0,50,150,675,wash(50,675,'#29133360','#ed963413','#361e3870'))
+    c.restore()
+    shape(leaf,null,'#472430',6)
+    line(145,78,145,736,'#e9a051',3)
+    for(const y of [302,647])box(-6,y,13,41,brass(y,41),4,ink,2)
+    c.restore()
+  }
 }
 function ironShutter(x){
   local(x,40,.98,()=>{
@@ -464,12 +557,29 @@ function ironShutter(x){
     line(-128,74,111,74,'#ffbb4c',3)
   },.09)
 }
+function workLamp(g,q,tilt){
+  const lampX=q.lampX
+  shape('M469 570H726L851 751H494Z',wash(566,188,'#8c5e41','#e7b560','#9a5638'),ink,4)
+  shape('M495 751H850V774H497Z','#61322a',ink,4)
+  for(let j=0;j<15;j++){
+    const yy=585+10*j
+    line(488+j*1.4,yy,718+j*6,yy,'#ffce8337',1.4)
+  }
+  for(let i=0;i<5;i++){
+    const u=685-22*i,v=714-34*i
+    line(u-122,v+2,u+80,v+2,'#5a3025',6)
+    line(u-122,v+4,u+80,v+4,'#fae08c',2)
+  }
+  line(579,575,663,710,'#612a29',11)
+  line(579,575,663,710,'#ffda7d',4)
+  if(g.p.tool==='lamp')glow(lampX,q.lampY-85,151,'#fff6ab')
+  lantern(g,lampX,q.lampY+14,.45,tilt,true,true,null)
+}
 function boltRoom(g,a){
   const {p,s}=g,t=s.reduced?0:g.t
   const ajar=p.place==='ajar',q=projection(p)
   const moving=walk!==+p.near
-  const x=mix(775,1397,walk)
-  const y=mix(741,771,walk)
+  const x=mix(896,1397,walk)
   g.image('calce',0,0,W,767)
   box(0,0,W,781,wash(0,700,'#401535a6','#782e394b','#3b102795'))
   for(let i=0;i<7;i++){
@@ -485,15 +595,15 @@ function boltRoom(g,a){
   door(g,ajar?.21:0,true,p.travel)
   const d=p.side?0:1
   const angle=!s.reduced&&(p.tool==='hold'||g.current===shutterLine)?Math.sin(a*5)*.14:0
-  const focus=p.tool==='lamp'||p.tool==='lens'
-  beam(336,365-d*58,505,205,21,'#ffeb97eb')
-  beam(508,210,729,291,35,'#fff9b58a')
+  const moonX=446-(ajar?92*.21:0)
+  beam(336,365-d*58,moonX,205,21,'#ffeb97eb')
+  beam(moonX,210,729,291,35,'#fff9b58a')
   beam(729,291,1142,q.ey,203,'#ffdc7693')
   glow(1002,q.ey,426,'#fff590d7')
   oval(1046,q.ey,323,173,'#ffda7859','#fff5a05c',3)
   const tilt=-.85+p.aim*.07
-  beam(q.lampX-51*Math.cos(tilt),q.lampY-128+51*Math.sin(tilt),490,211,16,'#fff69aac')
-  beam(490,211,q.x,q.y,q.r,'#ffe09880')
+  beam(q.lampX-51*Math.cos(tilt),q.lampY-128+51*Math.sin(tilt),moonX,211,16,'#fff69aac')
+  beam(moonX,211,q.x,q.y,q.r,'#ffe09880')
   const blocked=miss(p),free=!blocked||p.tool==='hold'||ajar
   if(free)liftedAt??=g.t
   else liftedAt=null
@@ -510,36 +620,20 @@ function boltRoom(g,a){
   },-.29)
   canopy(g)
   rosa(g,118,729,520,1)
-  if(!ajar)caseOfLenses(161,746,.74)
   if(p.tool==='lens')glow(279,368,173,'#fff3a6b5')
   lantern(g,262,742,1.19,-.10-.47*d,false,true,-.23)
-  if(ajar)caseOfLenses(609,732,.74)
-  if(!ajar){
-    const lampX=q.lampX
-    shape('M469 570H726L851 751H494Z',wash(566,188,'#8c5e41','#e7b560','#9a5638'),ink,4)
-    shape('M495 751H850V774H497Z','#61322a',ink,4)
-    for(let j=0;j<15;j++){
-      const yy=585+10*j
-      line(488+j*1.4,yy,718+j*6,yy,'#ffce8337',1.4)
-    }
-    for(let i=0;i<5;i++){
-      const u=685-22*i,v=714-34*i
-      line(u-122,v+2,u+80,v+2,'#5a3025',6)
-      line(u-122,v+4,u+80,v+4,'#fae08c',2)
-    }
-    line(579,575,663,710,'#612a29',11)
-    line(579,575,663,710,'#ffda7d',4)
-    if(p.tool==='lamp')glow(lampX,q.lampY-85,151,'#fff6ab')
-    lantern(g,lampX,q.lampY+14,.45,tilt,true,true,null)
-  }
+  caseOfLenses(161,746,.74)
+  workLamp(g,q,tilt)
   g.crop('lemon',513,0,511,505,1467,422,315,312)
-  if(focus&&walk<.65)g.nina(892,775,356,-1)
-  else if(!moving&&(p.tool==='hold'||g.current===shutterLine||g.current===1046||g.current===1038||p.brush)){
+  if(!moving&&(p.tool==='hold'||g.current===shutterLine||g.current===1046||g.current===1038||p.brush)){
     reaching(g,q.ex+(p.tool==='hold'?198:249),744,428,-1)
   }else if(g.current===1044){
-    g.crop('steps',445,0,439,440,1087,289,499,498)
-  }else g.nina(x,y,414,walk<.5?-1:moving?1:-1,moving&&!s.reduced)
-  if(ajar)glow(644,411,98,'#ffbd533b')
+    local(1397,771,414/397,()=>{
+      c.scale(-1,1)
+      g.crop('steps',444,0,441,440,-245,-417,441,440)
+    })
+  }else g.nina(x,771,414,moving&&p.near?1:-1,moving)
+  if(ajar)glow(497,411,98,'#ffbd533b')
   dusk()
 }
 function peg(x,y,k,rot){
@@ -559,9 +653,24 @@ function stitches(p,t){
   shape(p,null,blue,3.5)
   c.restore()
 }
+const pegX=947,stance=789,reachHeight=448
+function takePeg(g,reach,drop){
+  const k=reachHeight/397
+  oval(stance,744,107,15,'#30152e58')
+  local(pegX,437,k,()=>{
+    c.translate(-1255,-145)
+    // The peg and hand must turn about the same point on the painted sleeve.
+    local(1160,162,1,()=>{
+      if(drop)peg(95,-17,1/k,mix(.11,2,drop))
+      g.crop('steps',1155,125,125,63,-5,-37,125,63)
+    },.78*(1-reach)-.46*drop)
+    c.clip(new Path2D('M887 0H1328V134H1154L1158 185H1328V440H887Z'))
+    g.crop('steps',887,0,441,440,887,0,441,440)
+  })
+}
 function laundry(g,u,t,fall){
   const offset=502*(1-u)
-  local(991+offset,438,1,()=>{
+  local(pegX+offset,438,1,()=>{
     shape('M-537 -147Q-120 -9 7 0Q350 21 722 -85',null,'#362345',7)
     shape('M-537 -149Q-120 -11 7 -2Q350 19 722 -87',null,'#ffa860',2)
     for(const x of [218,354,429])peg(x,-8-(x-218)*.12,.78,-.11)
@@ -578,6 +687,8 @@ function laundry(g,u,t,fall){
     peg(215,-4,1,-.14)
   })
 }
+const rooftops='M431 506H582L657 527V534H646V563L680 554V542H689V555L744 550V543H752V551L826 571L820 575V598L880 577L923 591V552L985 536L1043 554V583L1069 573V549L1160 523V887H431Z'
+const knockGap=.19
 function recess(g,a){
   const {p,s}=g,t=s.reduced?0:g.t
   const contact=p.place!=='open',passed=s.passage
@@ -600,9 +711,16 @@ function recess(g,a){
   sill(g,598)
   g.image('calce',784,-2,924,773)
   box(784,0,910,767,wash(0,766,'#4519479f','#fb9d362d','#63233e5d'))
-  g.crop('station',1321,289,292,456,699,-84,806,842)
-  box(754,0,700,757,'#381a3633')
-  const portal='M860 727V301C861 29 1342 25 1343 297L1343 727Z'
+  c.save()
+  c.beginPath();c.rect(737,0,712,758);c.clip()
+  g.crop('station',1321,279,292,467,711,-5,783,762)
+  box(737,0,712,758,'#381a3633')
+  c.restore()
+  box(711,0,29,758,wash(0,758,'#e5ac7d','#c0774d','#8a492d'))
+  box(735,0,6,758,'#ffd799')
+  box(1449,0,20,748,'#aa582d')
+  box(1466,0,5,748,'#ffc985')
+  const portal='M860 727V234C860 47 1343 47 1343 234V727Z'
   c.save();c.clip(new Path2D(portal))
   g.image('calce',854,62,509,676)
   box(851,55,503,699,wash(60,677,'#6c2445bf','#fffbc698','#ed99746d'))
@@ -612,59 +730,60 @@ function recess(g,a){
     c.save();c.beginPath()
     c.rect(1343-u*490+slip*214,44,533,709);c.clip()
     g.image('portonight',756-u*32,62,920,483)
-    g.crop('campanilenight',120,491,1300,392,451+u*96,426,1148,348)
+    local(345+u*96,-8,.884,()=>{
+      c.clip(new Path2D(rooftops))
+      g.image('campanilenight',0,0,1774,887)
+    })
     shape('M828 713L1075 578H1340L1399 732Z','#24183699')
     g.crop('corte',0,0,1155,394,850,620+slip*115,512,111)
     box(850,620+slip*115,512,113,'#46134496')
     for(let k=0;k<6;k++)line(851,623+k*21+slip*115,1344,623+k*21+slip*115,'#e99c7266',2)
+    laundry(g,u,t,drop)
     c.restore()
   }
-  if(u>0)laundry(g,u,t,drop)
   c.restore()
   shape(portal,null,'#542032',16)
   if(contact)stitches(portal,t)
   else shape(portal,null,'#eb9454',3)
-  c.save();c.clip(new Path2D('M1346 303L1528 398V775L1346 732Z'))
-  g.crop('station',1378,429,174,306,1345,296,190,484)
-  c.restore()
-  shape('M1346 304L1527 392L1526 778L1347 732Z',null,'#4a2930',10)
-  line(1352,312,1354,725,'#ffb052',5)
-  if(passed&&!taking)peg(1353,453,.98,1.34)
+  openDoors(g)
   canopy(g)
   g.crop('lemon',515,521,501,503,1204,-55,526,524)
+  g.crop('lemon',0,2,507,500,564,536,218,219)
   g.crop('lemon',0,2,507,500,1443,512,258,254)
   const facing=passed&&g.current>=1070&&g.current<=1072
   const beside=p.place==='offset'
-  if(contact)beam(407,460+slip*87,887,278+slip*108,98,'#fff5aed3')
+  const lampX=335,lampY=735,scale=.865
+  const pivotY=lampY-pivotHeight*scale,reach=887-lampX
+  const tilt=Math.atan2(278-pivotY,reach)+slip*.71
+  if(contact)local(lampX,pivotY,1,()=>{
+    beam(glassCenter*scale,0,reach/Math.cos(tilt),0,98,'#fff5aed3')
+  },tilt)
   rosa(g,565,741,469,1,true)
+  lantern(g,lampX,lampY,scale,tilt,false,true,-.35)
   caseOfLenses(445,761,.81)
-  lantern(g,335,735,.865,-.38+slip*.71,false,true,-.35)
   if(back){
-    reaching(g,664,752,351,-1)
-    arm(g,523,432,669,524)
+    reaching(g,682,746,reachHeight,-1)
+    arm(g,523,432,714,481)
+  }else if(g.current===1055||!s.captions&&g.current===1060&&a<.42){
+    const recoil=s.reduced?0:Math.sin(Math.PI*clamp(a/knockGap))
+    reaching(g,1084,745,reachHeight,1,recoil)
   }else if(taking){
-    const lean=s.reduced?1:ease(a/.52)
-    oval(805,747,107,15,'#30152e58')
-    local(754+101*lean-77*drop,766,448/397,()=>{
-      g.crop('steps',887,0,441,440,-231,-418,441,440)
-      if(drop)peg(147,-267,.87,.21-drop)
-    },-.10*lean+.19*drop)
+    takePeg(g,s.reduced?1:ease(a/.52),drop)
     if(!s.reduced&&drop)for(let i=0;i<3;i++){
       const b=clamp((a-.59-i*.18)*1.2)
       if(b>0&&b<1)oval(1010+b*(88+i*11),612+134*b*b,4,9,'#bee4ff')
     }
-  }else if(facing)g.nina(828,751,408,-1)
+  }else if(facing)g.nina(stance,745,reachHeight,-1)
   else if(passed)g.crop('nina',560,0,350,498,829,290,341,463)
-  else if(beside)g.nina(mix(1021,754,u),745,426,1,u<1)
-  else if(contact)g.nina(1021,745,404,-1)
-  else g.crop('nina',119,1,328,496,928,345,283,429)
+  else if(beside)g.nina(mix(1021,stance,u),745,reachHeight,u<1?-1:1,u<1)
+  else if(contact)g.nina(1021,745,reachHeight,-1)
+  else g.crop('nina',119,1,328,496,912,292,305,462)
   if(!back){
     const away=beside?1-ease(u):taking&&!s.reduced?ease(a/.49):1
-    const rotation=-.026+3.03*away
-    const span=mix(223,158,away)
-    arm(g,522,436,522+span*Math.cos(rotation),436+span*Math.sin(rotation)+slip*138,away<.5)
+    const rotation=-.026+3.03*away-.75*slip
+    arm(g,522,436,522+158*Math.cos(rotation),436+158*Math.sin(rotation),away<.5)
   }
-  if(passed&&!back&&!facing&&!taking)glow(1356,452,38,'#ffce5f55')
+  if(passed&&!back&&!facing&&!taking)glow(882,397,38,'#ffce5f55')
   dusk()
 }
 function goal(g){
@@ -739,7 +858,7 @@ function open(g){
   g.say([1053])
 }
 function knock(g){
-  for(const d of [0,.19])g.sound.spot(47.155,.14,.5,.77,d)
+  for(const d of [0,knockGap])g.sound.spot(47.155,.14,.5,.77,d)
   g.say([1055],()=>{
     g.p.place='knocked'
     g.say([1059,1060])

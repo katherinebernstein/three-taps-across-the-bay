@@ -28,6 +28,7 @@ function goal(g){
 function enter(g){
   c=g.c
   g.art('lanternsupper')
+  g.art('afterglow')
   const p=g.p
   settle()
   if(!p.place)Object.assign(p,fresh(),{place:'meet',tilt:4})
@@ -181,6 +182,7 @@ function actions(g){
     case 'signal':return signalActions(g)
     case 'table':return tableActions(g)
     case 'walk':
+      if(progress(g,step)<1)return []
       if(p.laugh)return [['f','Continue',()=>g.say([1309],()=>g.go('boathouse'))]]
       if(p.leg===3)return [['f',1305,()=>g.say([1306,1307],()=>{p.laugh=true;step={t:g.t,duration:.85}})]]
       return [['f',1303,()=>{p.leg++;step={t:g.t,duration:1.28}}]]
@@ -280,6 +282,21 @@ function lens(g,x,y,r,inside){
   oval(0,0,r,r,null,'#24152b66',11)
   c.restore()
 }
+function headland(g,x,y,z){
+  at(x,y,0,z)
+  const rock='M-225 97L-192 70L-161 62L-145 30L-104 18L-89 -7L76 -8L114 11L146 30L179 38L197 66L228 77L248 104Q98 126 -225 97Z'
+  shape(rock,tone(0,0,0,121,'#9f573b','#60364b','#201d3c'),ink,4)
+  for(const [a,b,w] of [[-189,73,53],[-137,37,49],[-86,22,70],[-29,63,80],[57,13,57],[121,44,60],[158,81,49]]){
+    at(a,b)
+    shape('M0 0L25 -17L'+w+' -11L28 3L10 25Z','#da9663')
+    shape('M10 25L28 3L'+w+' -11L33 23L12 30Z','#59344a')
+    c.restore()
+  }
+  texture(g,rock,-230,-10,484,139,.48)
+  box(-82,-8,164,18,brass,ink,3,4)
+  for(let i=0;i<5;i++)path([[-190+84*i,101+4*i],[-122+84*i,101+4*i]],'#e6c3b4bd',3)
+  c.restore()
+}
 function lighthouse(g,x,y,z,lit=true){
   at(x,y,0,z)
   const d='M-62 0L-35 -277H35L62 0Z'
@@ -302,7 +319,7 @@ function lighthouse(g,x,y,z,lit=true){
   c.restore()
 }
 function windowBay(g,close){
-  if(close)g.crop('indigo',782,220,674,451,0,-13,1672,989)
+  if(close)g.crop('indigo',690,249,570,412,0,-13,1672,989)
   else g.cover('indigo')
   box(0,0,1672,941,tone(0,10,0,941,'#3722447e','#38193110','#23152c8a'))
   for(const side of [-1,1]){
@@ -371,6 +388,7 @@ function glimpse(g){
   if(late){
     shape('M400 0H1232L672 662H234Z','#ccf7ff1c')
     shape('M1330 0H1395L910 662H845Z','#dffff730')
+    headland(g,848,507,1.03)
     lighthouse(g,848,507,1.03)
     lina(g,858,214,44)
     const flash=g.s.reduced?.9:.48+.45*Math.sin(g.t*4)
@@ -379,7 +397,7 @@ function glimpse(g){
     glow(847,187,194,'#ffe355');c.restore()
     for(let j=0;j<7;j++)box(889+j*28,504+j*13,43,18,'#974f38',gold,2)
     const swell=g.s.reduced?0:Math.cos(g.t*3)*3
-    for(let j=0;j<5;j++)shape('M'+(1010+j*22)+' '+(606+j*5+swell)+'q53 6 96 -3',null,'#ffde7a97',3)
+    for(let j=0;j<5;j++)shape('M'+(987+j*19)+' '+(606+j*5+swell)+'q39 6 63 -3',null,'#ffde7a97',3)
     g.crop('nina',0,0,478,495,142,242,628,649)
     nico(g,1304,850,570)
     return
@@ -398,12 +416,13 @@ function glimpse(g){
     shape('M-11 -38L-6 27M-59 2L55 -1',null,'#9d4e26',3)
     c.restore()
     for(let i=0;i<2;i++){
-      at(i?907:837,i?271:339,i?.33:-.45,.79,i?-1:1)
+      at(i?901:876,i?268:303,i?.22:-.22,.76,i?-1:1)
       const crust=i?'M-42 45L-44 -33Q-38 -58 -21 -52Q-10 -29 0 -44L3 39Q-23 48 -42 45Z':'M-42 45L-44 -33Q-41 -58 -2 -53L3 39Q-23 48 -42 45Z'
       shape(crust,'#ffce7c','#993f1c',6)
       texture(g,crust,-46,-56,50,110,.41)
       shape('M-36 36L-39 -31Q-38 -43 -25 -44',null,'#ffedac',3)
       for(let k=0;k<11;k++)oval(-19+Math.sin(37*k)*12,-31+k*6,1+(k%3),2,'#ad5024b0')
+      shape('M-35 46Q-47 28 -27 24L-7 19Q2 19 -3 28L-23 35L-17 42Z','#e7975d','#ac5737',2)
       c.restore()
     }
     for(let k=0;k<4;k++)oval(963+k*6,268+Math.sin(k*4)*5,2.5,2,'#ffcc7a')
@@ -547,7 +566,7 @@ function geometry(g){
 function course(g,edges){
   const p=g.p
   const [a,b]=p.reverse?[edges[1],edges[0]]:edges
-  return [a.base,a.end,b.span,[b.base[0]-39*b.d,b.base[1]]]
+  return [a.base,a.end,b.span,between(b.base,b.span,39/Math.abs(b.span[0]-b.base[0]))]
 }
 function lightEdge(a,b){
   path([a,b],'#28192d',27)
@@ -777,6 +796,8 @@ function gull(g,fault,edges){
   const k=Math.min(2,Math.floor(s))
   const dir=p.reverse?-1:1
   const [x,y]=between(route[k],route[k+1],s-k)
+  const [dx,dy]=route[k+1].map((v,i)=>v-route[k][i])
+  const slope=Math.atan2(dir*dy,dir*dx)
   const angle=p.test&&t===1&&!g.s.reduced&&['short','long','corner'].includes(state)?.083*Math.sin(g.t*5):0
   const drop=state==='fall'?fault*fault*201:0
   const tip=[x,y+drop]
@@ -785,7 +806,7 @@ function gull(g,fault,edges){
     path([...cord,tip],'#f8d899bd',2)
   }
   if(p.tool==='gull'||(!p.tool&&!p.test&&g.keys.has('shift')))glow(x,y-53,116,'#ffef897d')
-  bird(x,y+drop,dir,angle+fault*.72,s*14)
+  bird(x,y+drop,dir,slope+angle+fault*.72,s*14)
 }
 function fishingBoat(g,y){
   const bob=g.s.reduced?0:Math.sin(g.t*1.43)*3
@@ -844,10 +865,12 @@ function lina(g,x,y,h){
 }
 function walk(g,edge=false){
   const p=g.p,f=progress(g,step)
+  if(!edge&&step&&f===1){step=null;g.refresh()}
   if(!edge&&p.leg===3&&(f>=1||p.laugh||g.current===1306||g.current===1307)){tube(g);return}
   g.cover('indigo')
   box(0,0,1672,941,'#361c4042')
   const feet=[[159,684],[504,452],[1168,452],[1513,684]]
+  headland(g,1471,575,1.38)
   lighthouse(g,1471,575,1.38)
   glow(1463,146,153,'#fbda6b55')
   if(edge){
@@ -873,14 +896,15 @@ function walk(g,edge=false){
   }
   const k=p.leg
   const [x,y]=k?between(feet[k-1],feet[k],f):feet[0]
-  const u=(Math.max(k-1,0)+(k?f:0))/3
+  const steps=[0,2,3,5]
+  const u=k?lerp(steps[k-1],steps[k],f):0
   for(let j=0;j<=5;j++){
     box(1424+j*23,574+j*22,89,33,metal(560+j*22,46),ink,3)
   }
   path([[1406,487],[1525,603]],ink,10)
   path([[1406,487],[1525,603]],gold,5)
   for(let j=0;j<4;j++)path([[1406+j*39,488+j*38],[1406+j*39,586+j*38]],brass,6)
-  lina(g,1475+115*u,574+Math.floor(5*u)*22,224)
+  g.lina(1475+23*u,574+22*u,224,u?1:-1,u,[23,22])
   g.nina(x,y,141+(y-452)*.21,1,f<1)
   if(f<1)g.sound.step(true)
 }

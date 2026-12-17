@@ -394,6 +394,7 @@ function plate(x,y,s,ship){
     path('M-10 -87H1',green,3)
   })
 }
+window.Sunset.shipPlate=(ctx,x,y,k)=>{c=ctx;plate(x,y,k,true)}
 function paint(g,up,spots){
   c=g.c
   const {p,s,t}=g, z=s.reduced?0:t,age=t-start
@@ -579,6 +580,10 @@ function kitchen(g,z,quiet=false,nudge=0){
   for(let i=0;i<9;i++)wood(-11,570-i*38,198-i*12,37)
   stairs(-4,120,186,337)
   g.crop('doorway',550,374,210,644,203,118,122,507);oval(300,382,9,10,brass)
+  if(s.scene==='supper'){
+    g.crop('indigo',542,93,762,727,624,52,393,368)
+    g.crop('portonight',490,10,430,862,1344,60,296,591)
+  }
   if(quiet)girls(g,930,192,.45,false)
   else {
     if(p.hello)girls(g,843,171,.5,false)

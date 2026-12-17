@@ -15,11 +15,80 @@ const art=k=>{
 function image(k,x,y,w,h){const i=art(k);if(i)c.drawImage(i,x,y,w??i.width,h??i.height)}
 function cover(k){const i=art(k);if(i){const r=Math.max(width/i.width,height/i.height);image(k,(width-i.width*r)/2,(height-i.height*r)/2,i.width*r,i.height*r)}}
 function crop(k,...args){const i=art(k);if(i)c.drawImage(i,...args)}
-function nina(x,y,h,dir=1,walk=false){
+function nina(x,y,h,dir=1,walk=false,ground=y){
   const [sx,sy,dx,dy]=frames[walk?4+Math.floor(g.t*9)%4:0]
-  c.save();c.translate(x,y);c.scale(Math.sign(dir||1)*h/397,h/397)
+  c.save();c.translate(x,ground);c.scale(Math.sign(dir||1)*h/397,h/397)
   c.fillStyle='#30152e4f';c.beginPath();c.ellipse(0,-1,102,14,0,0,Math.PI*2);c.fill()
-  crop('steps',sx,sy,441,440,-dx,-dy,441,440);c.restore()
+  crop('steps',sx,sy,441,440,-dx,-dy+(y-ground)*397/h,441,440);c.restore()
+}
+// Advance the planted shoe in ground coordinates, independently of the camera and the easing of the crossing.
+function crossingNina(x,y,h,dir,fraction,run,rise){
+  const scale=h/397,beats=Math.round(run/(scale*122)),phase=fraction*beats
+  const bob=4*Math.cos(phase*Math.PI*2)
+  c.save();c.translate(x,y);c.scale(dir*scale,scale)
+  c.fillStyle='#30152e4f';c.beginPath();c.ellipse(0,-1,97,14,-rise/run,0,Math.PI*2);c.fill()
+  c.lineCap='round'
+  for(const side of [1,0]){
+    const beat=2*Math.floor((phase+.5-side)/2)+side
+    const from=Math.max(0,beat-.5),to=Math.min(beats,beat+.5)
+    const t=Math.min(1,Math.max(0,(phase-from)/(to-from)))
+    const start=Math.max(0,beat-1),end=Math.min(beat+1,beats)
+    const advance=(start+(end-start)*t*t*(3-2*t)-phase)/(beats*scale)
+    const ankle=advance*run+(side?9:-9),sole=-advance*rise-34*Math.sin(t*Math.PI)
+    const hip=side?9:-9,top=bob-141
+    const dx=ankle-hip,dy=sole-51-top
+    const bend=Math.sqrt(Math.max(0,53**2/(dx*dx+dy*dy)-.25))
+    const knee=hip+dx*.5+dy*bend,mid=top+dy*.5-dx*bend
+    c.beginPath();c.moveTo(hip,top)
+    c.arcTo(knee,mid,ankle,sole-50,14)
+    c.lineTo(ankle,sole-50)
+    c.lineJoin='round'
+    c.strokeStyle='#9a4c2f';c.lineWidth=28;c.stroke()
+    const light=c.createRadialGradient(knee+6,mid-4,0,knee,mid,55)
+    light.addColorStop(0,side?'#e79467':'#ffbc8c')
+    light.addColorStop(.22,side?'#d87b59':'#f89871')
+    light.addColorStop(.52,side?'#e5936a':'#ffad7e')
+    light.addColorStop(1,side?'#aa573e':'#c77755')
+    c.strokeStyle=light;c.lineWidth=25;c.stroke()
+    crop('steps',650,798,78,64,ankle-24,sole-62,78,64)
+  }
+  const frame=Math.round(phase*2)%4
+  const [sx,sy,dx]=frames[frame+4]
+  c.translate(-sx-dx,bob-860)
+  const hem=['M166 706L233 741L288 710','M641 713L655 738L727 713','M1058 712L1116 742L1169 713','M1519 712L1533 738L1598 718'][frame]
+  c.clip(new Path2D(hem+'H'+(sx+441)+'V445H'+sx+'V706Z'))
+  crop('steps',sx,sy,441,300,sx,sy,441,300)
+  c.restore()
+}
+function lina(x,y,h,dir,cycle=0,stair){
+  const z=h/984,t=cycle%1,phase=t*2*Math.PI
+  c.save();c.translate(x,y);c.scale(dir*z,z);c.translate(-1252,-1006)
+  if(!cycle){
+    crop('players',1004,0,532,1018,1004,0,532,1018)
+    c.restore();return
+  }
+  for(const side of [1,-1]){
+    let dx=side*102*Math.sin(phase),dy=-Math.max(0,side*Math.cos(phase))*44
+    if(stair){
+      const f=Math.max(0,Math.min(1,t*2-(side<0?1:0)))
+      const offset=(f*f*(3-2*f)-t)/z
+      dx=stair[0]*offset;dy=stair[1]*offset-30*Math.sin(f*Math.PI)
+    }
+    // The back shoe is partly hidden in the painting, so use the complete front shoe for both feet.
+    c.save();c.translate(dx+(side>0?53:0),dy-(side>0?9:0))
+    // Pivot the calf at the ankle so it meets the moving hem without shifting the planted shoe.
+    const reach=160+dy,length=Math.hypot(dx,reach)
+    c.save();c.translate(1185,926);c.rotate(Math.atan2(-dx,reach))
+    crop('players',1155,878,55,50,-30,-length,55,length+2)
+    c.restore()
+    c.clip(new Path2D('M1140 935H1166L1169 926A16 16 0 0 1 1201 926L1210 947Q1219 950 1222 965Q1231 982 1255 990Q1261 993 1262 1005V1018H1140Z'))
+    crop('players',1140,866,122,152,1140,866,122,152)
+    c.restore()
+  }
+  c.translate(0,-8*Math.sin(phase)**2)
+  c.clip(new Path2D('M1004 0H1536V889H1270V877L1210 875L1201 866H1153V889H1004Z'))
+  crop('players',1004,0,532,889,1004,0,532,889)
+  c.restore()
 }
 function node(kind,cls='',txt=''){const e=document.createElement(kind);e.className=cls;e.textContent=txt;return e}
 let scene,modal,overlay,playing=false,actions=[],song,toast,conflict=false,revision=0,broadcast,voice,dirty=false
@@ -102,6 +171,10 @@ function refresh(){
     actions=m.list
     if(m.story&&!m.options){
       const b=node('button','speech')
+      if(m.lead){
+        b.style.opacity=0
+        b.setAttribute('aria-label','Continue')
+      }
       if(m.name)b.append(node('strong','',m.name))
       b.append(node('span','',m.title),node('small','',scene.inspection?.(g)?'Esc   ·   F   ›':'F   ›'))
       b.onclick=()=>act(m.list[0][2]);layer.append(b)
@@ -138,7 +211,7 @@ function speak(entry){
   clip.onended=clip.onerror=release
   clip.play().catch(release)
 }
-function say(list,done){
+function say(list,done,lead=0){
   keys.clear()
   let index=0
   function next(){
@@ -159,7 +232,12 @@ function say(list,done){
     g.current=null
     done?.();refresh();save()
   }
-  next()
+  if(lead&&!g.s.reduced){
+    // Keep the silent action skippable without recording or speaking the reaction early.
+    g.current=list[0]
+    modal={story:true,lead,start:g.t,list:[['f','Continue',next]]}
+    refresh()
+  }else next()
 }
 function choose(question,choices){
   keys.clear()
@@ -374,8 +452,8 @@ function key(e){
   if(k==='j')journal()
   if(k==='p'&&g.s.started)places()
 }
-const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say,choose,line,refresh,save,music,sound:Sound,ping,t:0,dt:0,broadcast:radio,skipRadio(){if(broadcast){const {clip,done}=broadcast;clip.pause();broadcast=null;captions.hidden=true;done?.()}},
-  get busy(){return !!(modal||overlay)},get overlay(){return overlay},
+const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,crossingNina,lina,keys,go,goal,note,say,choose,line,refresh,save,music,sound:Sound,ping,t:0,dt:0,broadcast:radio,skipRadio(){if(broadcast){const {clip,done}=broadcast;clip.pause();broadcast=null;captions.hidden=true;done?.()}},
+  get leadTime(){return modal?.lead?g.t-modal.start:Infinity},get busy(){return !!(modal||overlay)},get overlay(){return overlay},
   show(o){keys.clear();overlay=o;refresh()},close(){overlay=null;refresh()},
   trace:id=>Sunset.trace(g,id),mainGoal:()=>Sunset.mainGoal(g),
   panel,resume,title,finish
@@ -419,6 +497,7 @@ function frame(ms){
   if(!playing)Sunset.cover(g)
   else{
     if(song&&!Sound.playing())Sound.song(song)
+    if(modal?.lead&&g.leadTime>=modal.lead)modal.list[0][2]()
     scene.draw?.(g);listen()
     overlay?.draw?.(g)
   }

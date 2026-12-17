@@ -64,8 +64,8 @@ function chimney(c){
   })
 }
 function skylight(c){
-  wash(c,'M-111 -63L-36 -91L5 -66L-72 -40Z',red)
-  mark(c,'M-143 -60L-12 -117L145 -22L-12 41ZM-84 -78L68 5M-72 -14L65 -77M-143 -57V-27L-14 66L146 1V-21M-12 41V65',6)
+  wash(c,'M-78 -88L-12 -117L66 -70L-6 -40Z',red)
+  mark(c,'M-143 -60L-12 -117L145 -22L-12 41ZM-78 -88L66 9M-78 -10L66 -70M-143 -57V-27L-14 66L146 1V-21M-12 41V65',6)
   mark(c,'M-138 -19L-129 135M134 7V140M-121 41L-13 95L136 51',6,sienna)
   const apron='M-53 77L-61 123L-67 170Q-2 181 57 146L45 80L19 75L9 92L-26 96Z'
   wash(c,apron,'#e6c188');mark(c,apron,4,blue)
@@ -202,8 +202,8 @@ game.trace=(g,id)=>{
     c.restore()
     if(stop===1)for(let i=0;i<12;i++)local(c,836,410,1,i*pi/6,()=>mark(c,'M0 -289V-258',7,blue))
     if(stop===2)for(let i=0;i<22;i++)for(const y of [177,627]){c.fillStyle=charcoal;c.fillRect(355+44*i,y,28,21)}
-    vignette(c,id,836,414,1.32)
-    game.hand(g,1085+14*Math.sin(t*1.6),556+14*Math.sin(t*2.5),.91)
+    vignette(c,id,836,stop===2?380:414,1.32)
+    game.hand(g,1085+14*Math.sin(t*1.6),(stop===2?500:556)+14*Math.sin(t*2.5),.91)
     c.restore()
   }
   function trace(){

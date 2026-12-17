@@ -13,9 +13,14 @@ const clip=v=>Math.min(1,Math.max(0,v))
 const blend=(a,b,t)=>a+(b-a)*t
 const smooth=t=>t*t*(3-2*t)
 const tau=Math.PI*2
-let c,begin,swivel,step,lift,point,drag
+let c,begin,swivel,lift,point,drag,warning,announcement
+const strides=[null,null]
+function warn(g,text){
+  warning={text,until:g.t+4.2}
+}
 function stop(g){
-  swivel=step=lift=point=null
+  swivel=lift=point=warning=null
+  strides.fill(null)
   drag=[0,0]
   begin=g.t
 }
@@ -41,6 +46,7 @@ function goal(g){
   else g.goal(1370,p.stage==='intro'||p.stage==='sight'?null:paths(p).every(r=>r.lit&&r.reach===8)?1797:1795)
 }
 function stage(g,value){
+  warning=null
   g.p.stage=value
   g.p.trace=false
   begin=g.t
@@ -71,18 +77,18 @@ function recovery(g){
   return list
 }
 function select(g,i,hold=false){
-  if(!byRail(g.p))return g.ping(1390)
+  if(!byRail(g.p))return warn(g,1390)
   g.p.selected=(i+7)%7
   stage(g,hold?'handle':'plan')
 }
 function turn(g,dir){
   const p=g.p,i=p.selected,old=p.turn[i]
-  if(!byRail(p))return g.ping(1390)
+  if(!byRail(p))return warn(g,1390)
   if(!extent(i,dir).valid){
     g.sound.spot(47.15,.18,.4,.78)
-    g.ping('The frame stops it there.')
-    return
+    return warn(g,'The frame stops it there.')
   }
+  warning=null
   if(dir===old)return
   const before=paths(p)
   record(p)
@@ -97,14 +103,25 @@ function turn(g,dir){
     g.say([1383,1384])
   }
 }
+function position(g,i){
+  const motion=strides[i]
+  return motion?blend(motion.from,motion.to,time(g,motion.t,motion.duration)):g.p.feet[i]??0
+}
+function travelling(g,i){
+  const m=strides[i]
+  return m&&time(g,m.t,m.duration)<1
+}
+function returning(g){
+  return byRail(g.p)&&strides.some((_,i)=>travelling(g,i))
+}
 function walk(g,i){
   const p=g.p
-  if(p.feet[i]!==null||p.latch[i])return
+  if(returning(g)||p.feet[i]!==null||p.latch[i])return
   const {reach,cells}=paths(p)[i]
   record(p)
   p.feet[i]=reach
   stage(g,'walk')
-  step={i,t:g.t,to:reach}
+  strides[i]={from:0,t:g.t,to:reach,duration:.22+reach*.12}
   g.sound.step(true)
   if(reach===8)return
   const overlap=cells.findIndex(a=>a.length>1)
@@ -117,14 +134,18 @@ function walk(g,i){
 function back(g){
   const p=g.p
   record(p)
-  const [front,side]=p.feet
-  step={t:g.t,returning:[front,side]}
+  p.feet.forEach((at,i)=>{
+    if(at===null)return
+    const from=position(g,i)
+    strides[i]={t:g.t,from,to:0,duration:.13+from*.085}
+  })
   p.feet=[null,null]
   stage(g,'rail')
 }
 function setCatch(g,i){
   const p=g.p
-  if(p.feet[i]!==8||p.latch[i])return
+  if(travelling(g,i)||p.feet[i]!==8||p.latch[i])return
+  warning=null
   lift={i,t:g.t}
   if(!paths(p)[i].lit){
     g.sound.spot(15.31,.23,.47,.74)
@@ -159,6 +180,7 @@ function lookBack(g){
 }
 function actions(g){
   const p=g.p,i=p.selected
+  if(returning(g))return []
   const plan=['f',1374,()=>stage(g,'plan')]
   const tryPath=j=>[String(j+1),1386+j,()=>walk(g,j)]
   const trace=['t',1381,()=>{p.trace=!p.trace}]
@@ -171,11 +193,11 @@ function actions(g){
     case 'walk':{
       const list=[]
       p.feet.forEach((x,j)=>{
-        if(p.latch[j])return
+        if(p.latch[j]||travelling(g,j))return
         if(x===null)list.push(tryPath(j))
         if(x===8)list.push([list.some(a=>a[0]==='f')?String(j+1):'f',1404+j,()=>setCatch(g,j)])
       })
-      if(p.feet.some((x,j)=>x===8&&!p.latch[j]))list.push(['c',1399,()=>stage(g,'eye')])
+      if(p.feet.some((x,j)=>x===8&&!p.latch[j]&&!travelling(g,j)))list.push(['c',1399,()=>stage(g,'eye')])
       list.push(['esc',1389,()=>back(g)])
       return list
     }
@@ -194,6 +216,7 @@ function key(g,k){
   return false
 }
 function click(g,x,y){
+  if(returning(g))return
   const p=g.p
   if(!['plan','rail','handle','walk'].includes(p.stage)){
     actions(g).find(a=>a[0]==='f')?.[2]()
@@ -201,13 +224,13 @@ function click(g,x,y){
   }
   if(x>897&&y>101&&y<791){
     const i=+(y>452)
-    if(p.stage==='handle')return g.ping('Let go of the handle first.')
+    if(p.stage==='handle')return warn(g,'Let go of the handle first.')
     if(p.feet[i]===8)setCatch(g,i)
     else walk(g,i)
     return
   }
   if(x<X-43||x>R+135||y<Y-48||y>B+113)return
-  if(!byRail(p))return g.ping(1390)
+  if(!byRail(p))return warn(g,1390)
   const dx=(x-X)/U,dy=(y-Y)/U
   const pin=pins.findIndex(([a,b])=>Math.hypot(a-dx,b-dy)<.41)
   if(pin>=0)return select(g,pin,p.stage!=='handle'||pin!==p.selected)
@@ -288,18 +311,11 @@ function lamp(x,y,z=1){
     line(-8,-12,-8,8,'#ffffdc',5)
   })
 }
-function elevation(g,i,x,y,h,walking){
-  if(!i)return g.nina(x,y,h,1,walking)
-  local(x,y,h/992,()=>{
-    oval(0,-3,199,17,'#33193380')
-    c.save();c.clip(box(-258,-1016,547,863))
-    g.crop('players',1004,0,532,1018,-248,-1006,532,1018)
-    c.restore()
-    for(const d of [-1,1])local(d*49,-175,1,()=>{
-      if(d<0)g.crop('players',1163,831,94,181,-45,0,94,181)
-      else g.crop('players',1257,831,111,181,-49,0,111,181)
-    },walking?Math.sin(g.t*13)*.38*d:0)
-  })
+function elevation(g,i,x,y,h,walking,pos){
+  const dir=walking&&strides[i].to===0?-1:1
+  if(!i)return g.nina(x,y,h,dir,walking)
+  oval(x,y,h*.21,3,'#33193380')
+  g.lina(x,y,h,dir,walking?(dir>0?pos:strides[i].from-pos)/2:0)
 }
 function tile(g,x,y,z,row,j,side){
   const p=g.p,cell=row.cells[j],window=j===sill[side],active=usingPlan(p)?p.selected:-1
@@ -468,7 +484,7 @@ function gallery(g,rows,i){
   box(899,a-20,700,308,brass(a-20,308),ink,4,25)
   box(910,a-10,678,288,night,ink,4,19)
   c.save()
-  c.clip(box(918,a-2,662,272,null,null,0,14))
+  c.clip(box(918,a-2,662,277,null,null,0,14))
   g.crop('afterglow',i?835:0,110,687,420,916,a-12,674,318)
   box(915,a-4,672,277,gradient(0,a-4,0,y+35,'#190e33d4','#21163771','#2b18334a','#1b122fd9'))
   for(let j=0;j<=8;j++)line(x+j*unit,y-172,x+j*unit,y+45,'#ffda9e5e',1.7)
@@ -495,29 +511,21 @@ function gallery(g,rows,i){
     }
   }
   for(const left of [x-130,end])box(left,y-8,130,65,brass(y-8,65),ink,3)
-  for(let j=0;j<8;j++)tile(g,x+(j+.5)*unit,y+24,unit,r,j,i)
+  for(let j=0;j<8;j++)tile(g,x+(j+.5)*unit,y+21,unit,r,j,i)
   const at=p.feet[i],latched=p.latch[i]
-  let pos=at??0,f=1
-  if(step?.i===i&&at!=null){
-    f=time(g,step.t,.22+at*.12)
-    pos=step.to*f
-  }
-  if(step?.returning?.[i]!=null){
-    f=time(g,step.t,.25+step.returning[i]*.07)
-    pos=step.returning[i]*(1-f)
-  }
-  const walking=f<1&&pos>0,dist=pos*unit-40+Math.min(1,pos)*28+Math.max(0,pos-7)*7
+  const pos=position(g,i)
+  const walking=travelling(g,i)&&pos>0,dist=pos*unit-40+Math.min(1,pos)*28+Math.max(0,pos-7)*7
   if(at!=null&&at<8){
     const left=x+at*unit
     line(left+6,y-11,left+unit-6,y-11,'#ffc795',2)
     shape('M'+(left+15)+' '+(y-15)+'l-9 4 9 4m'+(unit-30)+' 0l9 -4 -9 -4',null,'#ffc795',3)
   }
-  elevation(g,i,x+dist,y-8-(walking?5*Math.abs(Math.sin(g.t*13)):0),i?161:136,walking)
+  elevation(g,i,x+dist,y-8,i?161:136,walking,pos)
   const liftHeight=lift?.i===i?Math.sin(Math.PI*time(g,lift.t,.9)):0
   catchEye(end+43,y-63,r.lit,latched,liftHeight)
   box(917,a-4,664,51,gradient(0,a-4,0,a+48,'#0c212beb','#122637a5'))
   label((i?'Lina':'Nina')+'   ·   '+wall[i],1096,a+23,27)
-  const caption=latched?'Catch set':at===8?'At the catch':at!=null?'Gap at '+(at+1):r.lit?'Window clear':'Window covered'
+  const caption=travelling(g,i)?(at===null?'Returning':'Crossing'):latched?'Catch set':at===8?'At the catch':at!=null?'Gap at '+(at+1):r.lit?'Window clear':'Window covered'
   label(caption,1436,a+23,26,r.lit?cream:'#ffd4ad',false)
   if(r.lit)ruby(1303,a+21,.73)
   if(!i&&point){
@@ -531,7 +539,7 @@ function gallery(g,rows,i){
   c.restore()
   for(const r of [924,1576])for(const k of [a+8,y+36])screw(r,k,6)
 }
-function boards(g){
+function boards(g,notice){
   g.cover('booth')
   g.crop('booth',378,584,857,218,0,0,1672,941)
   box(0,0,1672,941,gradient(0,0,0,941,'#100821ad','#38163733','#280e2c91'))
@@ -541,7 +549,8 @@ function boards(g){
   const p=g.p,i=p.selected
   const text=p.stage==='handle'?name(i)+'   ·   '+['East','South','West','North'][p.turn[i]]+'   ·   '+pins[i][2]+(pins[i][2]===1?' space':' spaces'):
     p.stage==='plan'?'Step away to try either path':p.stage==='walk'?'Both back to the rail to turn a board':'Keep the light above each sill clear'
-  label(text,1242,817,26,cream,false)
+  if(notice)label(notice,1242,817,26,gold)
+  else label(text,1242,817,26,cream,false)
 }
 function pane(g){
   g.cover('afterglow')
@@ -585,12 +594,12 @@ function entrance(g){
   if(!sun){
     for(let j=0;j<7;j++){
       const i=[5,2,0,4,1,6,3][j]
-      local(200+j*212,47+(j%2)*39,.8,()=>{
-        const w=62*pins[i][2]
+      local(422+j*139,127-(j>1?j%2:0)*44,.8,()=>{
+        const w=Math.max(87,62*pins[i][2])
         box(-w/2,-24,w,48,gradient(0,-24,0,24,'#d28943','#84392a','#501e27'),ink,4,5)
         for(const d of [-1,1])label(name(i),d*(w/2-16),2,23)
         screw(0,0,9)
-        line(0,-30,0,-150,ink,6)
+        line(0,-25,0,-175,ink,6)
       },.04*(j-3))
     }
     local(836,673,1,()=>{
@@ -620,7 +629,10 @@ function entrance(g){
   }else{
     const opening=g.current===1415?f:1
     for(const x of [674,972])passage(x,opening)
-    g.crop('steps',495,2,319,368,-155,73,878,1010)
+    local(-365,-125,1.135,()=>{
+      c.clip(new Path2D('M0 715Q104 610 259 710L350 721L395 699Q317 693 258 661L238 679L253 645Q195 648 190 590L168 610Q151 566 214 539L278 505L229 529L250 509Q171 534 140 528Q154 482 250 484Q147 480 158 411Q157 461 243 437Q247 360 286 335Q298 284 378 245Q426 207 484 216Q568 181 590 212Q679 192 703 283L694 337Q709 422 750 416Q769 413 758 445L770 465L764 482L771 489Q766 504 772 530Q766 557 736 559Q686 573 674 588L642 651L680 679L670 699L682 716L665 743L670 776L678 778V848L662 941H0Z'))
+      g.image('glassvisit',0,0)
+    })
     const arriving=g.current===1415?f:1
     const last=g.current!==1415&&g.current!==1416
     const pinch=last?time(g,begin+.12,.83):0
@@ -779,17 +791,30 @@ function eyes(g){
 function enter(g){
   c=g.c
   if(!g.p.stage)Object.assign(g.p,initial(),{stage:'intro',history:[]})
-  for(const k of ['afterglow','booth','station','wave','players','pinch','steps'])g.art(k)
+  for(const k of ['afterglow','booth','station','wave','players','pinch','steps','glassvisit'])g.art(k)
   stop(g)
   goal(g)
 }
 function draw(g){
+  // Keep the warning available to screen readers when its visible text is on the canvas.
+  if(!announcement?.isConnected){
+    announcement=document.createElement('output')
+    announcement.style.cssText='position:absolute;clip-path:inset(50%)'
+    document.getElementById('hotspots').append(announcement)
+  }
+  const notice=warning&&g.t<warning.until?g.line(warning.text):''
+  if(announcement.textContent!==notice)announcement.textContent=notice
+  let arrived=false
+  strides.forEach((m,i)=>{
+    if(m&&!travelling(g,i)){strides[i]=null;arrived=true}
+  })
+  if(arrived)g.refresh()
   c.lineJoin=c.lineCap='round'
   switch(g.p.stage){
     case 'intro':case 'sun':entrance(g);break
     case 'eye':eyes(g);break
     case 'sight':case 'caught':case 'cheeks':station(g);break
-    default:boards(g)
+    default:boards(g,notice)
   }
 }
 window.Sunset.scenes.loft={mode:'nocturne',enter,draw,actions,key,click,drag:dragHandle,recovery,unsafe:()=>true}
