@@ -78,6 +78,20 @@ function ping(text,seconds=3.9,top=false){
 }
 function resetHelp(){hintAt=time+46;idled=false}
 function button(id,word,kind='pill',other=''){return '<button class="'+kind+'" data-do="'+id+'" '+other+'>'+word+'</button>'}
+function keyButton(id,shortcut,label,kind='small',attrs=''){
+  const key=shortcut.split(' ')[0]
+  const glyph={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Escape:'Esc',Backspace:'⌫'}[key]||key
+  return button(id,'<kbd>'+glyph+'</kbd> '+label,kind,'aria-keyshortcuts="'+shortcut+'" '+attrs)
+}
+function useShortcut(k){
+  for(const el of $('layer').querySelectorAll('button[aria-keyshortcuts]:enabled')){
+    if(!el.closest('[hidden]')&&el.getAttribute('aria-keyshortcuts').toLowerCase().split(' ').includes(k)){
+      el.click()
+      return true
+    }
+  }
+  return false
+}
 const closeButton=button('close','×','close','aria-label="Close"')
 const picture=id=>'<img alt="" class="picture" src="'+Paint.image(id)+'">'
 function panel(now,html,functions={}){
@@ -415,6 +429,14 @@ function pet(){
 }
 
 
+function awningPanel(color,hint,controls){
+  const name={red:'Red awning',green:'Green awning',blue:'Blue awning'}[color]
+  const icon='<svg class="canopy '+color+'" aria-hidden="true" viewBox="0 0 48 40">'+
+    '<path fill="#fff8df" stroke="#874921" stroke-width="1.5" d="M3 23 10 7h28l7 16v5q-3.5 7-8.4 1-4.2 7-8.4 0-4.2 7-8.4 0-4.2 7-8.4 0Q7 35 3 28Z"/>'+
+    '<path fill="currentColor" d="M3 23 10 7h5.6l-4.2 16v6Q7 35 3 28Zm16.8 0L21.2 7h5.6l1.4 16v6q-4.2 7-8.4 0Zm16.8 0L32.4 7H38l7 16v5q-4 7-8.4 1Z"/>'+
+    '<path fill="none" stroke="#753d22" stroke-linecap="round" stroke-width="2" d="M2 23h44M8 6h32"/></svg>'
+  return '<div class="tray puzzle canopyPanel">'+icon+'<div class="task"><strong>'+name+'</strong><div role="status">'+hint+'</div></div><div class="tools">'+controls+'</div></div>'
+}
 function crank(){
   let good=V.canopy(s.crank).reachable
   function adjust(d){
@@ -428,7 +450,11 @@ function crank(){
   function leave(){a.reach=false;world();if(good)ping(s.walkedShadow?'The shadow reaches the paving.':'It touches the ground! I wonder…',3,true)}
   function render(){
     a.reach=true;s.facing=1
-    panel('crank','<div class="tray high">'+button('less','‹ &nbsp; Roll in','small',s.crank===0?'disabled':'')+'<span>'+(good?'Within reach':s.crank===7?'Almost there…':'The red awning')+'</span>'+button('more','Roll out &nbsp; ›','small',s.crank===8?'disabled':'')+button('close','Done','small')+'</div>',{less:()=>adjust(-1),more:()=>adjust(1),close:leave,advance:leave})
+    const hint=good?'It touches the ground!':s.crank===7?'Almost there…':'Watch the tip of the shadow.'
+    const controls=keyButton('less','ArrowLeft A ArrowDown S','Roll in','small',s.crank===0?'disabled':'')+
+      keyButton('more','ArrowRight D ArrowUp W','Roll out','small',s.crank===8?'disabled':'')+
+      keyButton('close','F','Done','small confirm')
+    panel('crank',awningPanel('red',hint,controls),{less:()=>adjust(-1),more:()=>adjust(1),close:leave,advance:leave})
   }
   render()
 }
@@ -445,17 +471,15 @@ function moveLine(cross){
   }
   function render(){
     const [slide,roll]=s.line
-    const control=(id,label,disabled)=>button(id,label,'small',disabled?'disabled':'')
-    const hint=joined()?'The shadows meet!':!roll?'The tips are level.':'Join the two glowing corners of shade.'
-    const choices=control('left','← Slide left',slide===-2)+control('right','Slide right →',slide===2)+
-      control('inn','↑ Roll in',roll===-2)+control('out','↓ Roll out',roll===2)
-    const keys={arrowleft:[0,-1],arrowright:[0,1],arrowup:[1,-1],arrowdown:[1,1]}
-    panel('line',closeButton+'<div class="tray awning"><span role="status">Green awning &nbsp;·&nbsp; '+hint+'</span><div>'+choices+
-      (joined()?button('advance','Cross the shadows','small'):'')+'</div></div>',{
-        close:world,left:()=>adjust(0,-1),right:()=>adjust(0,1),inn:()=>adjust(1,-1),out:()=>adjust(1,1),
-        advance:()=>{if(joined())finish()},
-        key:k=>{if(keys[k]){adjust(...keys[k]);return true}}
-      })
+    const control=(id,key,label,disabled)=>keyButton(id,key,label,'small',disabled?'disabled':'')
+    const hint=joined()?'The shadows meet!':!roll?'The tips are level.':'Join the glowing corners of shade.'
+    const choices=control('left','ArrowLeft A','Slide left',slide===-2)+control('right','ArrowRight D','Slide right',slide===2)+
+      control('inn','ArrowUp W','Roll in',roll===-2)+control('out','ArrowDown S','Roll out',roll===2)+
+      (joined()?keyButton('advance','F','Cross the shadows','small confirm'):keyButton('close','Escape','Back','small back'))
+    panel('line',awningPanel('green',hint,choices),{
+      close:world,left:()=>adjust(0,-1),right:()=>adjust(0,1),inn:()=>adjust(1,-1),out:()=>adjust(1,1),
+      advance:()=>{if(joined())finish()}
+    })
   }
   render()
 }
@@ -492,7 +516,16 @@ function pulley(){
     if(now.path.length>was)Sound.note([7,0,1,4,2][Math.min(4,now.path.length>>1)],.06,.29)
     save();pulley()
   }
-  const f={close:world,help:()=>{ropeTip=!ropeTip;pulley()},advance:()=>turn(cursor)}
+  function select(i){
+    cursor=i
+    for(const tile of $('mechanism').querySelectorAll('.tile'))tile.classList.toggle('selected',tile.dataset.do==='tile'+i)
+  }
+  const f={close:world,help:()=>{ropeTip=!ropeTip;pulley()},advance:()=>turn(cursor),key:k=>{
+    if(!['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k))return false
+    select(V.puzzleCursor(cursor,k,3,3))
+    $('mechanism').querySelector('.selected').focus()
+    return true
+  }}
   const tiles=s.tiles.map((z,i)=>{
     const [one,two]=V.ports(i,z), ends=['100 50','50 100','0 50','50 0']
     const path='M'+ends[one]+' Q50 50 '+ends[two]
@@ -503,7 +536,9 @@ function pulley(){
   }).join('')
   const progress=tip.path.length?tip.path.length+' of 9 tiles threaded':'Start with the tile beside the spool.'
   const clue='Follow the bottom row to the right, the middle row to the left, and the top row to the arrow.'
-  panel('pulley','<div class="veil"><div class="paper" id="mechanism">'+closeButton+'<div><div class="tag">The clothesline</div><h2>A tangled line</h2><p>Turn the tiles to guide the red cord from the spool to the arrow. Use all nine tiles.</p><p>'+(ropeTip?clue:'<i>'+progress+'</i>')+'</p><div class="actions">'+button('help',ropeTip?'Hide clue':'A clue','small')+'</div></div><div class="board">'+spool(tip.path.length>0)+tiles+'</div></div></div>',f)
+  panel('pulley','<div class="veil"><div class="paper" id="mechanism">'+closeButton+'<div><div class="tag">The clothesline</div><h2>A tangled line</h2><p>Turn the tiles to guide the red cord from the spool to the arrow. Use all nine tiles.</p><p>'+(ropeTip?clue:'<i>'+progress+'</i>')+'</p><div class="puzzleHint"><kbd>↑ ↓ ← →</kbd> Select a tile &nbsp; <kbd>F</kbd> Turn</div><div class="actions">'+keyButton('help','H',ropeTip?'Hide clue':'A clue','small')+'</div></div><div class="board">'+spool(tip.path.length>0)+tiles+'</div></div></div>',f)
+  $('mechanism').querySelectorAll('.tile').forEach((tile,i)=>tile.onfocus=()=>select(i))
+  select(cursor)
 }
 function release(){
   s.cloth=true;s.trail=true;s.pinned='main'
@@ -516,7 +551,7 @@ function release(){
     if(!town){say('Nina',['Got it! I can see a garden up on the roof.'],world);return}
     const garden=()=>{s.pinned='roof';save();world();town.highlight('garden')}
     const home=()=>travel('home',420)
-    panel('foundCloth','<div class="tray awning"><span>The cloth’s in my bag. There’s a garden just above me!</span><div>'+
+    panel('foundCloth','<div class="tray puzzle awning"><span>The cloth’s in my bag. There’s a garden just above me!</span><div>'+
       button('garden','<kbd>1</kbd> Explore the roof garden','small')+button('home','<kbd>2</kbd> Go straight to Rosa','small')+
       button('close','<kbd>3</kbd> Stay here','small')+'</div></div>',{
         garden,home,close:world,key:chooseReply
@@ -613,7 +648,7 @@ function glasses(){
       $('tapcount').textContent=taps.length===1?'Two more…':'One last tap…'
       return
     }
-    $('strikeGlass').hidden=true
+    $('strikeGlass').hidden=$('glassControls').hidden=true
     const gaps=V.rhythm(taps)
     playKnock('farGlass',gaps,()=>{
       Sound.song('echo',.87)
@@ -626,8 +661,10 @@ function glasses(){
         ['Aunt Rosa','Her little mirror! Nina, can you see her through the telescope in the roof garden?']],world,picture('watch')+'<i class="glint answerFlash"></i>')
     })
   }
-  const strike=button('tap','<span id="tapcount">Tap three times in any rhythm</span>','','id="strikeGlass" aria-label="Tap the glass"')
-  panel('glass',picture('glass')+'<div id="glass">'+closeButton+strike+rim('myGlass')+rim('farGlass')+'</div>',{close:world,advance:tap,tap})
+  const strike=button('tap','','','id="strikeGlass" aria-label="Tap the left glass"')
+  const prompt='<div class="tray puzzle" id="glassControls"><span id="tapcount" role="status">Three taps, any rhythm.</span>'+
+    keyButton('tap','F','Tap the left glass','small confirm')+'</div>'
+  panel('glass',picture('glass')+'<div id="glass">'+closeButton+strike+rim('myGlass')+rim('farGlass')+'</div>'+prompt,{close:world,advance:tap,tap})
 }
 function blueAwning(preview,crossing){
   let moon=false,checked=false
@@ -651,22 +688,15 @@ function blueAwning(preview,crossing){
     Sound.note(moon?s.runner?2:8:0,0,.47)
     render()
   }
-  function key(k,interact){
-    if(interact){turn();return true}
-    if(['arrowleft','arrowright','a','d'].includes(k)){
-      move(k==='a'||k==='arrowleft'?-1:1)
-      return true
-    }
-    return false
-  }
   function render(){
-    const clue=moon?s.runner===0?'It touches my tile. I can walk up to the parcel!':
-      s.runner<0?'Too short. Back to daylight, then slide right.':'Past my tile. Back to daylight, then slide left.':
-      checked?'Slide the blue awning in daylight. Check the tip of its shadow in moonlight.':'In moonlight, the tip of the blue awning’s shadow has to touch my tile.'
+    const clue=moon?s.runner===0?'It touches my tile!':
+      s.runner<0?'Too short. Slide right in daylight.':'Too far. Slide left in daylight.':
+      checked?'Slide in daylight. Check in moonlight.':'Can the moonlit shadow reach my tile?'
     const control=moon?s.runner?'Back to daylight':'Step onto the shadow':'Borrow the moon'
-    const shift=moon?'':button('less','↙ &nbsp; Slide left','small',s.runner===-2?'disabled':'')+button('more','Slide right &nbsp; ↗','small',s.runner===2?'disabled':'')
-    panel('awning',closeButton+'<div class="tray awning"><span role="status">'+clue+'</span><div>'+shift+button('turn','<kbd>F</kbd> '+control,'small')+'</div></div>',
-      {key,close:leave,less:()=>move(-1),more:()=>move(1),turn})
+    const shift=moon?'':keyButton('less','ArrowLeft A','Slide left','small',s.runner===-2?'disabled':'')+
+      keyButton('more','ArrowRight D','Slide right','small',s.runner===2?'disabled':'')
+    panel('awning',awningPanel('blue',clue,shift+keyButton('turn','F',control,'small confirm')+keyButton('close','Escape','Back','small back')),
+      {close:leave,less:()=>move(-1),more:()=>move(1),turn,advance:turn})
   }
   render()
 }
@@ -681,9 +711,9 @@ function parcel(){
 function supper(){
   const view=picture('visitor')
   function linger(){
-    const invite=town?button('withLina','Make up a tune with Lina','small'):''
-    const options=button('again','Play with the glasses again','small')+invite+button('close','Back to the village','small')
-    panel('supper',view+'<div class="supperButtons">'+options+'</div>',{
+    const invite=town?keyButton('withLina','2','Make up a tune with Lina'):''
+    const options=keyButton('again','1','Play with the glasses again')+invite+keyButton('close','Escape','Back to the village','small back')
+    panel('supper',view+'<div class="tray puzzle">'+options+'</div>',{
       again:play,withLina:()=>{world();town.highlight('echo')},advance:world,close:world
     })
   }
@@ -698,7 +728,7 @@ function supper(){
     function tap(){
       if(taps===3)return
       ringGlass('rosaRim',taps++,false)
-      if(taps<3){$('lastTap').textContent=taps===1?'Two more…':'One last tap…';return}
+      if(taps<3){$('tapsLeft').textContent=taps===1?'Two more…':'One last tap…';return}
       $('lastTap').hidden=$('rosaGlass').hidden=true
       after(.68,()=>{
         if(actions.advance!==tap)return
@@ -712,7 +742,8 @@ function supper(){
         ],duet,view)
       })
     }
-    const prompt=button('advance','Answer Lina with three taps','small','id="lastTap" hidden')
+    const prompt='<div class="tray puzzle" id="lastTap" hidden><span id="tapsLeft" role="status">Answer Lina with three taps.</span>'+
+      keyButton('advance','F','Tap Rosa’s glass','small confirm')+'</div>'
     const glass=button('advance','','','id="rosaGlass" aria-label="Tap the glass by Rosa" hidden')
     panel('lastSong',view+rim('linaRim')+rim('rosaRim')+glass+prompt+closeButton,{close:world})
     playKnock('linaRim',s.rhythm,()=>{
@@ -815,10 +846,13 @@ function telescope(){
       say('Nina',[ribbon],world,'<div class="nearLight passthrough">'+sight+'</div>'+photo)
     }
     const look=s.letter?'Hold up the old picture':'Look closer'
-    panel('sighting',sight+button('advance',look+' &nbsp; ›','pill reply')+closeButton,{advance:closer,close:world})
+    panel('sighting',sight+keyButton('advance','F',look+' &nbsp; ›','pill reply')+closeButton,{advance:closer,close:world})
   }
   const light=s.answered?'<i class="glint farFlash"></i>':''
-  panel('lens',picture('lens')+light+'<div id="lens"></div>'+closeButton+'<div class="tray">'+button('left','‹','small','aria-label="Look left"')+'<span id="lensnote"></span>'+button('focus','Focus on the far lighthouse','small','id="focus" hidden')+button('right','›','small','aria-label="Look right"')+'</div>',{close:world,left:()=>move(pos-9),right:()=>move(pos+9),advance:focus,focus})
+  const controls=keyButton('left','ArrowLeft A','Look left')+'<span id="lensnote" role="status"></span>'+
+    keyButton('focus','F','Focus on the far lighthouse','small confirm','id="focus" hidden')+keyButton('right','ArrowRight D','Look right')
+  panel('lens',picture('lens')+light+'<div id="lens"></div>'+closeButton+'<div class="tray puzzle">'+controls+'</div>',
+    {close:world,left:()=>move(pos-9),right:()=>move(pos+9),advance:focus,focus})
   move(pos)
   const aim=e=>{const rect=$('lens').getBoundingClientRect();move((e.clientX-rect.left)/rect.width*100)}
   $('lens').onpointermove=e=>{if(e.buttons||!found)aim(e)}
@@ -850,8 +884,8 @@ function withLina(){
     }}
   for(let i=0;i<3;i++)handlers['key'+i]=()=>strike(i)
   const lines=voices.map((name,i)=>'<span class="voice'+i+'">'+name+' <b id="part'+i+'">· · ·</b></span>').reverse().join('')
-  panel('echo',closeButton+'<div class="tray high response">'+lines+'</div><div class="tray jam"><span role="status" id="invitation">Play any three notes</span>'+
-    pads+button('replay','Play our tune','small','id="listen"')+button('close','Go back','small')+'</div>',handlers)
+  panel('echo','<div class="tray puzzle jam"><div class="response">'+lines+'</div><div class="tools"><span role="status" id="invitation">Play any three notes</span>'+
+    pads+keyButton('replay','R','Play our tune','small','id="listen"')+keyButton('close','Escape','Go back','small back')+'</div></div>',handlers)
   $('listen').hidden=!s.tune
   const keys=[...document.querySelectorAll('.jam .playnote')]
   function later(delay,fn){after(delay,()=>{if(actions===handlers)fn()})}
@@ -942,10 +976,10 @@ function fountain(){
     showNotes()
   }
   const bells=names.map((name,i)=>button('bell'+i,'<kbd>'+(i+1)+'</kbd>','porcelain','id="bell'+i+'" aria-label="'+name+'"')).join('')
-  const verse=s.letter?button('verse','Reread the rooftop verse','secondary','id="verse"')+'<i id="lyric" hidden>'+prints.card[3]+'</i>':s.cafe?'The woman in red said to look by the lemon tree in the roof garden.':'I’ll ask the woman in red at the café. She’s got a good view of the lion.'
+  const verse=s.letter?keyButton('verse','H','Reread the rooftop verse','secondary','id="verse"')+'<i id="lyric" hidden>'+prints.card[3]+'</i>':s.cafe?'The woman in red said to look by the lemon tree in the roof garden.':'I’ll ask the woman in red at the café. She’s got a good view of the lion.'
   const reveal=()=>{$('verse').hidden=true;$('lyric').hidden=false}
-  const buttons=button('clear','Clear notes','small','id="clearNotes"')+
-    button('take','Take the print','small','id="takePrint" hidden')+button('close','Back to piazza','small')
+  const buttons=keyButton('clear','Backspace','Clear notes','small','id="clearNotes"')+
+    keyButton('take','F','Take the print','small','id="takePrint" hidden')+button('close','Back to piazza','small')
   const stamp=picture('stamp')
   const drawer=button('take',stamp,'hiddenPrint','id="printInside" aria-label="Look inside the drawer" hidden')+
     '<div class="drawer">'+stamp+bells+'</div>'
@@ -957,7 +991,6 @@ function fountain(){
     bell0:()=>strike(0),bell1:()=>strike(1),bell2:()=>strike(2),
     key:k=>{
       if(['1','2','3'].includes(k)){strike(+k-1);return true}
-      if(k==='backspace'&&!s.fountain){clear();return true}
     }
   })
   showNotes()
@@ -978,10 +1011,31 @@ function trio(){
     ['The guitarist','Make it level, will you? I’ve only just tuned this thing.']],()=>{world();ping('The brass winch turns the banner ropes.',3.6,true)})
 }
 let rigClue=0
+function pairedAdjustments(count,adjust){
+  let selected=0
+  function select(i){
+    selected=i
+    for(const el of $('layer').querySelectorAll('.pair'))el.setAttribute('aria-pressed',String(el.dataset.do==='pair'+i))
+  }
+  function key(k){
+    if(['arrowleft','arrowright','a','d'].includes(k))select(V.puzzleCursor(selected,k,count))
+    else if(['arrowup','w','arrowdown','s'].includes(k))adjust(selected,k==='arrowup'||k==='w'?1:-1)
+    else return false
+    return true
+  }
+  function pair(handlers,i,name,label){
+    handlers['pair'+i]=()=>select(i)
+    handlers['up'+i]=()=>{select(i);adjust(i,1)}
+    handlers['down'+i]=()=>{select(i);adjust(i,-1)}
+    return keyButton('pair'+i,String(i+1),name,'pair','aria-label="'+label+'" aria-pressed="'+(selected===i)+'"')
+  }
+  return {key,pair,select}
+}
 function rig(){
   meetBand()
   if(V.level(s.levels)){cross();return}
   const labels=['✿ &nbsp; ☀','☀ &nbsp; ☾','✿ &nbsp; ☾']
+  const controls=pairedAdjustments(3,(i,d)=>shift(i,-d))
   function shift(i,d){
     const ls=V.wind(s.levels,i,d)
     if(ls===s.levels){$('rigmsg').textContent='That pair has reached the end of its rope.';return}
@@ -1005,13 +1059,16 @@ function rig(){
   }
   function drawRig(){
     const msg=['Line up the three shadows with the broken bridge.','Each rope moves the two banners shown. Watch the top edges of the shadows.','After Reset, raise flower + sun three times. Raise sun + moon once. Lower flower + moon twice.'][rigClue]
-    const f={close:world,clue:()=>{rigClue=(rigClue+1)%3;drawRig()},reset:()=>{s.levels=V.fresh().levels;save();drawRig()}}
+    const f={key:controls.key,close:world,clue:()=>{rigClue=(rigClue+1)%3;drawRig()},reset:()=>{controls.select(0);s.levels=V.fresh().levels;save();drawRig()}}
     const knobs=labels.map((name,i)=>{
       const pair=['flower and sun','sun and moon','flower and moon'][i]
-      f['up'+i]=()=>shift(i,-1);f['down'+i]=()=>shift(i,1)
-      return '<div>'+button('up'+i,'↑','small','aria-label="Raise '+pair+'"')+'<span class="pair">'+name+'</span>'+button('down'+i,'↓','small','aria-label="Lower '+pair+'"')+'</div>'
+      const selector=controls.pair(f,i,name,pair)
+      return '<div>'+button('up'+i,'↑','small','aria-label="Raise '+pair+'"')+selector+button('down'+i,'↓','small','aria-label="Lower '+pair+'"')+'</div>'
     }).join('')
-    panel('rig','<div class="tray" id="bannertray"><div id="rigmsg" style="white-space:normal;text-align:center">'+msg+'</div><div class="rig">'+knobs+'</div><div class="actions">'+button('reset','Reset','secondary')+button('clue',['A clue','Show me how','Hide clue'][rigClue],'secondary')+button('close','Back to the bridge','small')+'</div></div>',f)
+    const back=keyButton('close','Escape','Back','secondary')
+    const hint='<span class="puzzleHint">Choose a rope, then <kbd>↑</kbd> raise or <kbd>↓</kbd> lower</span>'
+    panel('rig','<div class="tray puzzle" id="bannertray"><div id="rigmsg" role="status">'+msg+'</div><div class="rig">'+knobs+
+      '</div><div class="actions">'+hint+keyButton('reset','R','Reset','secondary')+keyButton('clue','H',['A clue','Show me how','Hide clue'][rigClue],'secondary')+back+'</div></div>',f)
   }
   drawRig()
 }
@@ -1254,7 +1311,7 @@ document.addEventListener('keydown',e=>{
   if(e.repeat)return
   const interact=['f','enter',' '].includes(k)
   if(k==='m'){const muted=Sound.mute();if(mode==='settings')settings();else ping(muted?'Sound off':'Sound on',1.4);return}
-  if(actions.key?.(k,interact)){e.preventDefault();return}
+  if((mode!=='world'&&useShortcut(k))||actions.key?.(k,interact)){e.preventDefault();return}
   if(mode==='world'){
     if(town?.key(k,interact)){e.preventDefault();return}
     if(k==='escape'){settings();return}
@@ -1272,13 +1329,7 @@ document.addEventListener('keydown',e=>{
   if(mode==='book'&&k==='p'){actions.places();return}
   if(k==='escape'||k==='j'&&mode==='book'){actions.close?.();return}
   if(mode==='title'&&interact){actions.begin();return}
-  if(mode==='crank'&&k.startsWith('arrow')){(k==='arrowleft'||k==='arrowdown'?actions.less:actions.more)();return}
-  if(mode==='lens'&&k.startsWith('arrow')){(k==='arrowleft'?actions.left:actions.right)();return}
   if(mode==='press'&&k.startsWith('arrow')){actions[k]();return}
-  if(mode==='pulley'&&k.startsWith('arrow')){
-    cursor=(cursor+({arrowleft:-1,arrowright:1,arrowup:-3,arrowdown:3}[k])+9)%9
-    document.querySelectorAll('.tile')[cursor].focus();return
-  }
   if(interact)actions.advance?.()
 })
 document.addEventListener('keyup',e=>{
@@ -1409,10 +1460,10 @@ function printing(){
     arrowleft:()=>slide(-1,0),arrowright:()=>slide(1,0),arrowup:()=>slide(0,-1),arrowdown:()=>slide(0,1)}
   const tabs=names.map((name,i)=>{
     actions['ink'+i]=()=>{selected=i;draw()}
-    return button('ink'+i,name,'ink','id="ink'+i+'" style="--dye:'+colors[i]+'"')
+    return keyButton('ink'+i,String(i+1),'<span>'+name+'</span>','ink','id="ink'+i+'" style="--dye:'+colors[i]+'"')
   }).join('')
   const pad=['up','left','down','right'].map((d,i)=>button('arrow'+d,['↑','←','↓','→'][i],'small '+d,'aria-label="Move '+d+'"')).join('')
-  panel('press','<div class="veil"><div class="paper" id="press">'+closeButton+'<canvas width="1370" height="980" id="paper" aria-label="A misaligned print of two lighthouses"></canvas><div><div class="tag">The print shop</div><h2>Three inks</h2><p id="instructions">Choose an ink and slide its screen until the picture fits together.</p><div class="inks">'+tabs+'</div><div class="pad">'+pad+'</div>'+button('clue','A clue','secondary')+'</div></div></div>',actions)
+  panel('press','<div class="veil"><div class="paper" id="press">'+closeButton+'<canvas width="1370" height="980" id="paper" aria-label="A misaligned print of two lighthouses"></canvas><div><div class="tag">The print shop</div><h2>Three inks</h2><p id="instructions">Choose an ink. Use the arrows or drag to line up its color with the picture.</p><div class="inks">'+tabs+'</div><div class="pad">'+pad+'</div>'+keyButton('clue','H','A clue','secondary')+'</div></div></div>',actions)
   const board=$('paper'),ctx=board.getContext('2d')
   function draw(){
     ctx.fillStyle='#ffe7ad';ctx.fillRect(0,0,1370,980)
@@ -1420,7 +1471,7 @@ function printing(){
     for(let i=0;i<3;i++){
       const [x,y]=s.plates[i],control=$('ink'+i)
       control.classList.toggle('chosen',i===selected)
-      control.textContent=names[i]+(!x&&!y?'  ✓':'')
+      control.querySelector('span').textContent=names[i]+(!x&&!y?'  ✓':'')
       ctx.globalCompositeOperation='multiply'
       ctx.drawImage(plates[i],145+x*19,130+y*19)
       ctx.globalCompositeOperation='source-over'

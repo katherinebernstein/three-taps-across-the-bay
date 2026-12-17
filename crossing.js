@@ -43,7 +43,7 @@ function rosaAcross(){
 function joinTicket(){
   const half='<img alt="" src="'+Paint.image('passage')+'">'
   const halves='<span class="halves">'+half+half+'</span>'
-  const ticket=button('advance',halves+'<span class="pill">Fit the halves together</span>','ticketDesk','id="ticketDesk"')
+  const ticket=button('advance',halves+'<span class="pill"><kbd>F</kbd> Fit the halves together</span>','ticketDesk','id="ticketDesk"')
   const scene={advance:fit,close:world}
   panel('ticket','<div class="veil">'+ticket+closeButton+'</div>',scene)
   Sound.page()
@@ -55,7 +55,7 @@ function joinTicket(){
     after(.65,()=>{
       if(actions!==scene)return
       Sound.song('terrace',.79)
-      desk.insertAdjacentHTML('beforeend','<span class="inscription">“Save me the chair by the sea.” &nbsp;›</span>')
+      desk.insertAdjacentHTML('beforeend','<span class="inscription">“Save me the chair by the sea.” &nbsp;<kbd>F</kbd> ›</span>')
       scene.advance=read
     })
   }
@@ -77,13 +77,12 @@ function mirror(){
   let selected=0
   const ids=Object.keys(points)
   const f={close:world,clue:()=>{$('mirrorNote').textContent=hints[s.mirrors]+' Try the '+points[V.mirrorOrder[s.mirrors]][0].toLowerCase()+'.'},
-    key:(k,interact)=>{
-      if(k==='f'&&document.activeElement.tagName==='BUTTON'){document.activeElement.click();return true}
-      if(interact&&document.activeElement.tagName!=='BUTTON'){aim(ids[selected]);return true}
-      if(!k.startsWith('arrow'))return false
-      selected=(selected+(['arrowleft','arrowup'].includes(k)?ids.length-1:1))%ids.length
-      $('reflect-'+ids[selected]).focus();return true
-    }}
+    left:()=>select(selected-1),right:()=>select(selected+1),advance:()=>aim(ids[selected])}
+  function select(i){
+    selected=(i+ids.length)%ids.length
+    for(const id of ids)$('reflect-'+id).classList.toggle('aimed',id===ids[selected])
+    $('aimName').textContent=points[ids[selected]][0].toLowerCase()
+  }
   function aim(id){
     if(V.ticket(s))return
     if(target(id)!==V.mirrorOrder[s.mirrors]){
@@ -95,7 +94,7 @@ function mirror(){
     for(const point of ids)if(target(point)===target(id))$('reflect-'+point).classList.add('lit')
     if(!V.ticket(s)){update();return}
     progress()
-    panel('reply',picture('watch')+'<i class="glint answerFlash"></i>'+button('advance','Look at the far shore &nbsp; ›','small reply'),{advance:finish,close:finish})
+    panel('reply',picture('watch')+'<i class="glint answerFlash"></i>'+keyButton('advance','F','Look at the far shore &nbsp; ›','small reply'),{advance:finish,close:finish})
     Sound.spot(49.47,1.66,.64,1,.2)
     function finish(){
       say('Aunt Rosa',['Three flashes back. That’s our invitation.',
@@ -110,11 +109,16 @@ function mirror(){
   }
   const markers=ids.map(id=>{
     const [name,x,y]=points[id]
-    f[id]=()=>aim(id)
+    f[id]=()=>{select(ids.indexOf(id));aim(id)}
     const active=V.mirrorOrder.slice(0,s.mirrors).includes(target(id))
     return button(id,'<span>'+name+'</span>','reflect'+(active?' lit':''),'id="reflect-'+id+'" style="left:'+x/16.72+'%;top:'+y/9.41+'%" aria-label="'+name+'"')
   }).join('')
-  panel('mirror',picture('watch')+markers+closeButton+'<div class="tray"><div><div class="tag">Aim the mirror at what Rosa describes</div><div role="status" id="mirrorNote"></div></div><span id="glints"></span>'+button('clue','A clue','small')+'</div>',f)
+  const controls=keyButton('left','ArrowLeft A ArrowUp W','Previous')+keyButton('right','ArrowRight D ArrowDown S','Next')+
+    keyButton('advance','F','<span>Flash at the <span id="aimName"></span></span>','small confirm')+keyButton('clue','H','A clue','secondary')
+  panel('mirror',picture('watch')+markers+closeButton+'<div class="tray puzzle mirror"><div class="task"><strong>Rosa’s mirror &nbsp; <span id="glints"></span></strong>'+
+    '<div role="status" id="mirrorNote"></div></div><div class="tools">'+controls+'</div></div>',f)
+  ids.forEach((id,i)=>$('reflect-'+id).onfocus=()=>select(i))
+  select(0)
   update()
 }
 function stationSpots(add,exit,goal){
@@ -174,7 +178,8 @@ function clockwork(){
     say('Nina',[V.synced(s)?'Four o’clock. Both bells rang on the very same beat.':s.area==='night'?'Five to four. I’ve never seen a clock run this slowly.':'Ten past four. I’m sure it was ten past when I got here.'])
     return
   }
-  const f={close:world,reset:()=>{s.clocks=V.fresh().clocks;save();show()},clue:()=>{$('clockHint').textContent='From Reset, turn the sun key back three times, then the moon key ahead four times.'}}
+  const controls=pairedAdjustments(2,turn)
+  const f={key:controls.key,close:world,reset:()=>{controls.select(0);s.clocks=V.fresh().clocks;save();show()},clue:()=>{$('clockHint').textContent='From Reset, turn the sun key back three times, then the moon key ahead four times.'}}
   function turn(i,d){
     if(V.synced(s))return
     const next=V.windClock(s.clocks,i,d)
@@ -195,11 +200,11 @@ function clockwork(){
     $('clockHint').textContent='The sun key moves the afternoon clock twice as fast. The moon key moves both equally.'
   }
   const dials=['Sun','Moon'].map((label,i)=>{
-    f['back'+i]=()=>turn(i,-1);f['forward'+i]=()=>turn(i,1)
+    const selector=controls.pair(f,i,label,label+' key')
     const ticks=Array.from({length:12},(_,j)=>'<path transform="rotate('+j*30+')" d="M0 -42v5"/>').join('')
-    return '<section><svg viewBox="-51 -51 102 102"><circle r="48" fill="#fff1cb" stroke="#bf8238" stroke-width="4"/><g stroke="#704428" stroke-width="2">'+ticks+'</g><g stroke="#153b41" stroke-linecap="round"><path id="hour'+i+'" stroke-width="5" d="M0 3V-22"/><path id="minute'+i+'" stroke-width="2.6" d="M0 5V-35"/></g><circle r="3" fill="#bf4223"/></svg><div id="time'+i+'"></div><div>'+button('back'+i,'−','small','aria-label="'+label+' key back"')+' '+label+' '+button('forward'+i,'+','small','aria-label="'+label+' key forward"')+'</div></section>'
+    return '<section><svg viewBox="-51 -51 102 102"><circle r="48" fill="#fff1cb" stroke="#bf8238" stroke-width="4"/><g stroke="#704428" stroke-width="2">'+ticks+'</g><g stroke="#153b41" stroke-linecap="round"><path id="hour'+i+'" stroke-width="5" d="M0 3V-22"/><path id="minute'+i+'" stroke-width="2.6" d="M0 5V-35"/></g><circle r="3" fill="#bf4223"/></svg><div id="time'+i+'"></div><div>'+button('down'+i,'−','small','aria-label="'+label+' key back"')+selector+button('up'+i,'+','small','aria-label="'+label+' key forward"')+'</div></section>'
   }).join('')
-  panel('clocks','<div class="veil"><div class="paper clocks">'+closeButton+'<div class="tag">The station bells</div><h2>Set both clocks to four</h2><div class="dials">'+dials+'</div><p id="clockHint"></p><div class="actions">'+button('reset','Reset','secondary')+button('clue','Show me how','small')+'</div></div></div>',f)
+  panel('clocks','<div class="veil"><div class="paper clocks">'+closeButton+'<div class="tag">The station bells</div><h2>Set both clocks to four</h2><div class="dials">'+dials+'</div><div class="puzzleHint">Choose a key, then <kbd>↓</kbd> turn back or <kbd>↑</kbd> turn ahead</div><p id="clockHint" role="status"></p><div class="actions">'+keyButton('reset','R','Reset','secondary')+keyButton('clue','H','Show me how','small')+'</div></div></div>',f)
   show()
 }
 
@@ -248,7 +253,7 @@ function chart(){
     f[dir]=()=>steer(dir)
     return button(dir,['↑','←','↓','→'][i],'small '+dir,'aria-label="Sail '+dir+'"')
   }).join('')
-  panel('chart','<div class="veil"><article id="harbors" class="paper">'+closeButton+'<div class="tag">The upper station</div><h2>One boat, two harbors</h2><p>Light all three lanterns, then steer the red boat to the striped lighthouse. Watch for rocks on both charts.</p><div class="maps">'+map(false)+'<section><div id="count"></div><div class="pad">'+pad+'</div>'+button('clue','Next move','secondary')+'</section>'+map(true)+'</div><p id="portNote" role="status">Use the arrows to steer the red boat. Its shadow moves with it.</p></article></div>',f)
+  panel('chart','<div class="veil"><article id="harbors" class="paper">'+closeButton+'<div class="tag">The upper station</div><h2>One boat, two harbors</h2><p>Light all three lanterns, then steer the red boat to the striped lighthouse. Watch for rocks on both charts.</p><div class="maps">'+map(false)+'<section><div id="count"></div><div class="pad">'+pad+'</div>'+keyButton('clue','H','Next move','secondary')+'</section>'+map(true)+'</div><p id="portNote" role="status">Use the arrows to steer the red boat. Its shadow moves with it.</p></article></div>',f)
   position()
   if(s.lanterns===7)$('portNote').textContent='Bring the red boat to the striped lighthouse.'
   $('harbors').addEventListener('click',e=>{
@@ -269,7 +274,7 @@ function funicular(down=false,preview=false){
   const f={close:leave,ride:()=>{
     if(!canRide&&!preview)return
     if(!view||view.riding||!preview&&matchMedia('(prefers-reduced-motion: reduce)').matches){arrive();return}
-    view.ride();$('ride').textContent='Step out';$('lookHint').textContent=down||preview&&town?'Next stop · The piazza':'Next stop · The upper station'
+    view.ride();$('rideLabel').textContent='Step out';$('lookHint').textContent=down||preview&&town?'Next stop · The piazza':'Next stop · The upper station'
     Sound.note(2,0,.32);Sound.note(0,.57,.32)
   },key:(k,interact)=>{
     if(k==='escape'){leave();return true}
@@ -277,9 +282,10 @@ function funicular(down=false,preview=false){
     if(view&&view.key(k)){keys.add(k);return true}
     return false
   },tick:dt=>view?.update(dt,keys),timetable:()=>{view?.stop();timetable()}}
-  const ride=canRide||preview?button('ride',preview?'Try the ride':down?'Ride down':'Ride up','small','id="ride"'):button('timetable','Read the timetable','small')
-  const back=button('close',preview?'Back to settings':down?'Back to the station':'Back to the piazza','secondary')
-  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and E to look around':'WASD to walk · Q/E or drag to turn')+'</div>'+ride+back+'</div>',f)
+  const label=preview?'Try the ride':down?'Ride down':'Ride up'
+  const ride=canRide||preview?keyButton('ride','F','<span id="rideLabel">'+label+'</span>','small confirm','id="ride"'):keyButton('timetable','F','Read the timetable')
+  const back=keyButton('close','Escape',preview?'Back to settings':down?'Back to the station':'Back to the piazza','secondary')
+  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray puzzle" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and E to look around':'WASD to walk · Q/E or drag to turn')+'</div>'+ride+back+'</div>',f)
   try{
     if(town)view=preview?town.lookout($('platform'),arrive):town.ride($('platform'),down,arrive)
     else{

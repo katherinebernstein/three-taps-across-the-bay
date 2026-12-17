@@ -246,6 +246,14 @@ const Village = (() => {
     const next=[pair[0]+dir*(i===0?2:1),pair[1]+dir]
     return next.some(v=>Math.abs(v)>6)?pair:next
   }
+  function puzzleCursor(index,key,width,height=1){
+    const x=index%width, y=Math.floor(index/width)
+    if(key==='arrowleft'||key==='a')return index-(x>0?1:0)
+    if(key==='arrowright'||key==='d')return index+(x<width-1?1:0)
+    if(key==='arrowup'||key==='w')return y>0?index-width:index
+    if(key==='arrowdown'||key==='s')return y<height-1?index+width:index
+    return index
+  }
   function choiceKey(key,focus,count){
     if(['f','enter',' '].includes(key))return focus<0?{prompt:true}:{select:focus}
     const number=key==='0'?10:Number(key)
@@ -253,7 +261,7 @@ const Village = (() => {
     const dir=['arrowleft','a'].includes(key)?-1:['arrowright','d'].includes(key)?1:0
     if(dir)return {focus:focus<0?(dir<0?0:count-1):(focus+dir+count)%count}
   }
-  return {choiceKey,canDiscover,discover,rhythm,backwards,mirrorOrder,ticket,seaMap,lights,sail,moored,reflection,headings,bearing,synced,windClock,place,aligned,fresh,restore,clamp,areas,names,canopy,ramp,catX,terraceLanding,bandStairs,shade,mast,ropes,level,wind,ports,thread,turn,bounds,walk,floor,main,active,wave,kitchen,nextLead}
+  return {puzzleCursor,choiceKey,canDiscover,discover,rhythm,backwards,mirrorOrder,ticket,seaMap,lights,sail,moored,reflection,headings,bearing,synced,windClock,place,aligned,fresh,restore,clamp,areas,names,canopy,ramp,catX,terraceLanding,bandStairs,shade,mast,ropes,level,wind,ports,thread,turn,bounds,walk,floor,main,active,wave,kitchen,nextLead}
 })()
 if(typeof module!=='undefined')module.exports=Village
 
