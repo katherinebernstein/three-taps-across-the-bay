@@ -1,29 +1,45 @@
 'use strict'
-const Paint = (() => {
-  const W=1672,H=941, canvas=document.getElementById('scene'), c=canvas.getContext('2d',{alpha:false})
-  const names='summer nina climb march walkcat shop proof details home landing dinner garden band wall piazza props steps bandmates concert stamp card lens glass wave signal watch station night passage'.split(' ')
-  const art={},silhouettes={}, V=Village, {clamp}=V, tau=2*Math.PI
-  const image = name=>window.MEDIA?.[name]??'art/'+name+'.png'
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const sprites=[[0,0,443,440,248,417],[444,0,442,440,689,417],[887,0,440,440,1118,418],[1328,0,446,440,1511,403],[0,445,443,442,235,860],[444,445,442,442,682,860],[887,445,440,442,1122,860],[1328,445,446,442,1560,860]]
-  const climbing=[[226,395],[668,395],[1109,398],[1557,391],[218,817],[655,832],[1103,826],[1547,835]].map(([x,y],i)=>[Math.floor(i%4*443.5),i<4?0:444,443,443,x,y])
+function paintings(media,decode){
   // Share each sheet across the village and the illustrated scenes to limit peak decode memory.
-  const sheets=new Map(),decoders=Array(4).fill(Promise.resolve())
+  const sheets=new Map(),decoders=Array(4).fill(Promise.resolve()),recovered=new Map()
+  const image=name=>media?.[name]??recovered.get(name)??'art/'+name+'.png'
+  async function load(name){
+    const src=image(name)
+    try{return await decode(src)}catch(error){
+      if(media?.[name])throw error
+      // A single failed sheet would otherwise switch the whole visit to the illustrated village.
+      const retry=src+'?retry=1'
+      const img=await decode(retry)
+      recovered.set(name,retry)
+      return img
+    }
+  }
   function picture(name){
     if(!sheets.has(name)){
-      const task=decoders.shift().then(async()=>{
-        const img=new Image()
-        img.src=image(name)
-        try{await img.decode()}catch(error){
-          if(!img.complete||!img.naturalWidth)throw error
-        }
-        return img
-      })
+      const task=decoders.shift().then(()=>load(name))
       sheets.set(name,task)
       decoders.push(task.catch(()=>sheets.delete(name)))
     }
     return sheets.get(name)
   }
+  return {image,picture}
+}
+if(typeof module!=='undefined')module.exports=paintings
+const Paint = typeof document!=='undefined' && (() => {
+  const W=1672,H=941, canvas=document.getElementById('scene'), c=canvas.getContext('2d',{alpha:false})
+  const names='summer nina climb march walkcat shop proof details home landing dinner garden band wall piazza props steps bandmates concert stamp card lens glass wave signal watch station night passage'.split(' ')
+  const art={},silhouettes={}, V=Village, {clamp}=V, tau=2*Math.PI
+  const {image,picture}=paintings(window.MEDIA,async src=>{
+    const img=new Image()
+    img.src=src
+    try{await img.decode()}catch(error){
+      if(!img.complete||!img.naturalWidth)throw error
+    }
+    return img
+  })
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const sprites=[[0,0,443,440,248,417],[444,0,442,440,689,417],[887,0,440,440,1118,418],[1328,0,446,440,1511,403],[0,445,443,442,235,860],[444,445,442,442,682,860],[887,445,440,442,1122,860],[1328,445,446,442,1560,860]]
+  const climbing=[[226,395],[668,395],[1109,398],[1557,391],[218,817],[655,832],[1103,826],[1547,835]].map(([x,y],i)=>[Math.floor(i%4*443.5),i<4?0:444,443,443,x,y])
   const load=Promise.all(names.map(async name=>{
     const img=art[name]=await picture(name)
     if(['steps','props','climb','walkcat'].includes(name)){
