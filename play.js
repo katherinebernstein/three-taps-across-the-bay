@@ -105,6 +105,7 @@ function panel(now,html,functions={}){
   $('hotspots').hidden=now!=='world'
   const previousPicture=$('layer').querySelector('.picture')
   $('layer').innerHTML=html
+  $('layer').querySelector('.book,.postcard')?.append($('stationery').content.cloneNode(true))
   const nextPicture=$('layer').querySelector('.picture')
   if(nextPicture&&nextPicture.src===previousPicture?.src)nextPicture.style.animation='none'
   if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
@@ -220,37 +221,25 @@ function begin(prior){
     ['Aunt Rosa','Nobody. I’d have baked a much bigger cake.']
   ],ask)
 }
-const speakers={
-  'Nina':['left','#a23623','nina',209,508,207],
-  'Lina':['right','#63397d','signal',556,104,499],
-  'The girl':['right','#63397d','signal',556,104,499],
-  'Aunt Rosa':['right','#145479','home',1271,394,143],
-  'The clarinet player':['left','#36582e','bandmates',181,19,308],
-  'The guitarist':['right','#842456','bandmates',844,0,307],
-  'The woman in red':['left','#85373e','piazza',212,734,68]
+function subtitle(who,words){
+  return '<span class="speaker">'+who+'</span><span class="words">'+words+'</span>'
 }
 function question(who,words,first,second,answer,close){
-  const [side,color,...crop]=speakers[who]
-  const line=Paint.portrait(...crop)+'<span class="speaker">'+who+'</span>'+words
-  const choice=(id,n,reply)=>button(id,'<kbd>'+n+'</kbd>'+reply,'replyLine')
+  const choice=(id,n,reply)=>button(id,'<span>'+n+'.</span>'+reply,'replyLine')
   const replies=choice('first',1,first)+choice('second',2,second)
-  panel('question','<div class="bubble '+side+'" style="--voice:'+color+'">'+line+'<div class="replies">'+replies+'</div></div>',{
+  panel('question','<div class="subtitle ask">'+subtitle(who,words)+'<div class="replies">'+replies+'</div></div>',{
     first:()=>answer(true),second:()=>answer(false),close,key:chooseReply
   })
 }
-function say(speaker,lines,end=world,visual='',above=false){
+function say(speaker,lines,end=world,visual=''){
   let i=0
   function display(){
     const item=lines[i], [who,words]=Array.isArray(item)?item:[speaker,item]
-    const [side,color,...crop]=speakers[who]||['sign','#705029']
-    const face=crop.length?Paint.portrait(...crop):''
-    const text=face+'<span class="speaker">'+who+'</span>'+words+'<span class="go" aria-hidden="true">›</span>'
-    const placement=who==='Lina'&&speaker==='Lina'&&visual?'left':side
-    const card=button('advance',text,'bubble '+placement+(above?' above':''),'style="--voice:'+color+'"')
+    const line=button('advance',subtitle(who,words),'subtitle')
     const image=Array.isArray(item)&&item[2]
     const embroidery=image==='hem'
     const scene=image&&!embroidery?picture(image):visual
-    panel('talk',scene+card,{embroidery,advance:()=>{i++;if(i===lines.length)end();else display()},close:end})
+    panel('talk',scene+line,{embroidery,advance:()=>{i++;if(i===lines.length)end();else display()},close:end})
   }
   display()
 }
@@ -384,8 +373,8 @@ function firstStep(stride,resume=world){
   const lane=s.area==='wall'
   a.wonder=true
   Sound.fade(.38);quietAt=time+16;Sound.note(3,0,.54)
-  const [side,color,...crop]=speakers.Nina
-  const text=Paint.portrait(...crop)+'<span class="speaker">Nina</span>Wait. What’s holding me up? <span class="tryStep"><kbd>F</kbd> Take another step</span>'
+  const line=subtitle('Nina','Wait. What’s holding me up?')
+  const step='<span class="stepCue"><kbd>F</kbd> Take another step</span>'
   function move(){
     panel('stride','')
     Sound.note(1,0,.36)
@@ -395,10 +384,10 @@ function firstStep(stride,resume=world){
       Sound.note(2);Sound.note(5,.19,.6);Sound.note(8,.48,.7)
       say('Nina',[lane?'Aunt Rosa! I’m walking on a <em>shadow!</em>':'I’m standing on a <em>shadow!</em> Come on, bring the band!'],()=>{
           a.wonder=false;resume()
-        },'',true)
+        })
     })
   }
-  panel('balance',button('advance',text,'bubble '+side+' above balance','style="--voice:'+color+'"'),
+  panel('balance',button('advance',line+step,'subtitle balance'),
     {advance:move,close:move,key:k=>{if(['w','d','arrowup','arrowright'].includes(k)){move();return true}}})
   save()
 }

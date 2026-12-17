@@ -356,9 +356,5 @@ const Paint = (() => {
     c.restore()
     if(a.veil>0){c.fillStyle='rgba(255,234,192,'+a.veil+')';c.fillRect(0,0,W,H)}
   }
-  function portrait(name,x,y,size){
-    const crop=[x,y,size,size].join(' ')
-    return '<svg class="portrait" aria-hidden="true" viewBox="'+crop+'"><image href="'+image(name)+'" width="'+art[name].naturalWidth+'" height="'+art[name].naturalHeight+'"/></svg>'
-  }
-  return {load,render,image,picture,portrait,proof:()=>art.proof}
+  return {load,render,image,picture,proof:()=>art.proof}
 })()
