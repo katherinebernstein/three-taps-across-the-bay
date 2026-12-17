@@ -1,4 +1,4 @@
-# Three Taps Across Mirella Bay
+# Until the Sun Sets Twice
 
 It’s the last day of summer in Mirella. On her terrace above Mirella Bay, Aunt Rosa has set a table for two.
 

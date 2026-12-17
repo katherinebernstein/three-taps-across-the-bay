@@ -46,12 +46,12 @@ svg{overflow:visible;display:block}
 @keyframes arrive{from{opacity:0}to{opacity:1}}
 .cover{background:radial-gradient(ellipse 51% 67% at 25% 48%,#0925478a 5%,#0a2e5028 58%,transparent 82%),linear-gradient(0deg,#1b283a40,transparent 28%);display:grid;align-content:center;justify-items:center;padding-right:45%;padding-top:1%;text-align:center}
 h1,h2,h3,p{margin:0;font-weight:400}
-.cover h1{font-family:"Iowan Old Style",Georgia,serif;font-size:8.66cqw;letter-spacing:-.43cqw;white-space:nowrap;line-height:.92;color:#fff4d4;text-shadow:.12cqw .25cqw #825139,.02cqw .45cqw 1.24cqw #1424308c;margin-bottom:2.2cqw}
+.cover h1{font-family:"Iowan Old Style",Georgia,serif;font-size:7.38cqw;letter-spacing:-.31cqw;white-space:nowrap;line-height:.92;color:#fff4d4;text-shadow:.12cqw .25cqw #825139,.02cqw .45cqw 1.24cqw #1424308c;margin-bottom:2.2cqw}
 .cover .choice{position:relative;display:flex;align-items:center;gap:1.55cqw;font:italic 2.8cqw/1.15 "Iowan Old Style",Georgia,serif;padding:.68cqw 2.5cqw;color:#fff5d4;text-shadow:0 .1cqw .22cqw #031b2d,0 .12cqw .7cqw #031b2d;background:radial-gradient(ellipse,#05223c9c,transparent 72%)}
 .cover .choice:before,.cover .choice:after{content:"";height:.13cqw;width:4.7cqw;background:linear-gradient(90deg,transparent,#ffdf99);box-shadow:0 1px 2px #1427385e}
 .cover .choice:after{transform:rotate(180deg)}
 .cover .choice:is(:hover,:focus-visible){color:#ffdda0;text-decoration:underline;text-decoration-thickness:.08cqw;text-underline-offset:.38cqw}
-.cover h1 i{display:block;font-weight:400;letter-spacing:-.18cqw;font-size:5.28cqw;line-height:1.05;margin-top:1.55cqw}
+.cover h1 i{display:block;font-weight:400;letter-spacing:-.26cqw;font-size:7.34cqw;line-height:1.05;margin-top:.37cqw}
 .cover .beacon{position:absolute;top:36.8%;left:63.8%;translate:-50% -50%;width:3.2cqw;aspect-ratio:1;background:radial-gradient(circle,#fffefa 1%,#ffeb89af 16%,transparent 67%);pointer-events:none}
 .cover .beacon:before{content:"";position:absolute;inset:0;background:#fff8bf;clip-path:polygon(50% 0,54% 45%,100% 50%,54% 55%,50% 100%,46% 55%,0 50%,46% 45%)}
 @media(prefers-reduced-motion:no-preference){
