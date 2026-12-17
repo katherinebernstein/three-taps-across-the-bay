@@ -186,7 +186,7 @@ function begin(prior){
   }
   function start(){
     s.intro=true;world()
-    ping(town?'WASD to walk   ·   Drag to turn   ·   F to interact':'Click to walk, or use the left and right arrows.',5.9)
+    ping(town?'WASD to walk   ·   Q/E or drag to turn   ·   F to interact':'Click to walk, or use the left and right arrows.',5.9)
     save()
   }
   function ask(){

@@ -279,7 +279,7 @@ function funicular(down=false,preview=false){
   },tick:dt=>view?.update(dt,keys),timetable:()=>{view?.stop();timetable()}}
   const ride=canRide||preview?button('ride',preview?'Try the ride':down?'Ride down':'Ride up','small','id="ride"'):button('timetable','Read the timetable','small')
   const back=button('close',preview?'Back to settings':down?'Back to the station':'Back to the piazza','secondary')
-  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and E to look around':'Walk with WASD · Drag to look around')+'</div>'+ride+back+'</div>',f)
+  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and E to look around':'WASD to walk · Q/E or drag to turn')+'</div>'+ride+back+'</div>',f)
   try{
     if(town)view=preview?town.lookout($('platform'),arrive):town.ride($('platform'),down,arrive)
     else{
