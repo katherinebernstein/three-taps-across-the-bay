@@ -91,7 +91,7 @@ function mirror(){
     }
     Sound.note([0,1,2,5][s.mirrors],0,.5)
     s.mirrors++;save()
-    for(const point of ids)if(target(point)===target(id))$('reflect-'+point).classList.add('lit')
+    $('reflect-'+id).classList.add('lit')
     if(!V.ticket(s)){update();return}
     progress()
     panel('reply',picture('watch')+'<i class="glint answerFlash"></i>'+keyButton('advance','F','Look at the far shore &nbsp; ›','small reply'),{advance:finish,close:finish})
@@ -105,17 +105,15 @@ function mirror(){
   }
   function update(){
     $('mirrorNote').textContent='“'+hints[s.mirrors]+'”'
-    $('glints').textContent='✦ '.repeat(s.mirrors)+'○ '.repeat(4-s.mirrors)
   }
   const markers=ids.map(id=>{
     const [name,x,y]=points[id]
     f[id]=()=>{select(ids.indexOf(id));aim(id)}
-    const active=V.mirrorOrder.slice(0,s.mirrors).includes(target(id))
-    return button(id,'<span>'+name+'</span>','reflect'+(active?' lit':''),'id="reflect-'+id+'" style="left:'+x/16.72+'%;top:'+y/9.41+'%" aria-label="'+name+'"')
+    return button(id,'<span>'+name+'</span>','reflect','id="reflect-'+id+'" style="left:'+x/16.72+'%;top:'+y/9.41+'%" aria-label="'+name+'"')
   }).join('')
   const controls=keyButton('left','ArrowLeft A ArrowUp W','Previous')+keyButton('right','ArrowRight D ArrowDown S','Next')+
     keyButton('advance','F','<span>Flash at the <span id="aimName"></span></span>','small confirm')+keyButton('clue','H','A clue','secondary')
-  panel('mirror',picture('watch')+markers+closeButton+'<div class="tray puzzle mirror"><div class="task"><strong>Rosa’s mirror &nbsp; <span id="glints"></span></strong>'+
+  panel('mirror',picture('watch')+markers+closeButton+'<div class="tray puzzle mirror"><div class="task"><strong>Rosa’s mirror</strong>'+
     '<div role="status" id="mirrorNote"></div></div><div class="tools">'+controls+'</div></div>',f)
   ids.forEach((id,i)=>$('reflect-'+id).onfocus=()=>select(i))
   select(0)
@@ -243,7 +241,7 @@ function chart(){
     const fresh=next.lanterns!==s.lanterns
     Object.assign(s,next);position();save()
     if(fresh)Sound.note([0,1,2][V.lights.indexOf(s.boat)],0,.6)
-    $('portNote').textContent=s.lanterns===7?'Bring the red boat to the striped lighthouse.':fresh?s.lanterns&(s.lanterns-1)?'Two lit. One to go.':'One lantern in each harbor!':'The shadow goes left when I steer right.'
+    $('portNote').textContent=s.lanterns===7?'Bring the red boat to the striped lighthouse.':fresh?'Look, the light came on in both harbors!':'The shadow goes left when I steer right.'
     if(V.moored(s)){
       progress();Sound.spot(31.04,.76,.5);Sound.note(8,.31,.58)
       world();ping('Click! The moon door is unlocked.',4.2)
@@ -253,7 +251,7 @@ function chart(){
     f[dir]=()=>steer(dir)
     return button(dir,['↑','←','↓','→'][i],'small '+dir,'aria-label="Sail '+dir+'"')
   }).join('')
-  panel('chart','<div class="veil"><article id="harbors" class="paper">'+closeButton+'<div class="tag">The upper station</div><h2>One boat, two harbors</h2><p>Light all three lanterns, then steer the red boat to the striped lighthouse. Watch for rocks on both charts.</p><div class="maps">'+map(false)+'<section><div id="count"></div><div class="pad">'+pad+'</div>'+keyButton('clue','H','Next move','secondary')+'</section>'+map(true)+'</div><p id="portNote" role="status">Use the arrows to steer the red boat. Its shadow moves with it.</p></article></div>',f)
+  panel('chart','<div class="veil"><article id="harbors" class="paper">'+closeButton+'<div class="tag">The upper station</div><h2>One boat, two harbors</h2><p>Light all three lanterns, then steer the red boat to the striped lighthouse. Watch for rocks on both charts.</p><div class="maps">'+map(false)+'<section><div id="count" role="status"></div><div class="pad">'+pad+'</div>'+keyButton('clue','H','Next move','secondary')+'</section>'+map(true)+'</div><p id="portNote" role="status">Use the arrows to steer the red boat. Its shadow moves with it.</p></article></div>',f)
   position()
   if(s.lanterns===7)$('portNote').textContent='Bring the red boat to the striped lighthouse.'
   $('harbors').addEventListener('click',e=>{

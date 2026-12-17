@@ -60,7 +60,7 @@ const prints={
 }
 const a={started:false,line:[...V.fresh().line],walking:false,look:false,pet:false,reach:false,crank:2,levels:[...V.fresh().levels],distance:0,cat:0,band:0,flight:1,hand:0,veil:0,lift:0}
 let s=V.fresh(), mode='title', time=0, previous=0, target=null, nearby=null, spots=[], keys=new Set(), actions={}, jobs=[], lastSave=0
-let toastUntil=0, quietAt=90, hintAt=38, idled=false, hintLevel=0, hintKey='', storeOK=true, ready=false, audioOK=true, cursor=0, ropeTip=false
+let toastUntil=0, quietAt=90, noteTime=0, hintLevel=0, hintKey='', storeOK=true, ready=false, audioOK=true, cursor=0, ropeTip=false
 function saved(){try{return AfternoonSave.load()}catch{storeOK=false;return null}}
 function save(){
   if(!a.started||!s.intro)return
@@ -76,7 +76,6 @@ function ping(text,seconds=3.9,top=false){
   $('toast').textContent=text;$('toast').className='on'+(top?' top':'')
   toastUntil=time+seconds
 }
-function resetHelp(){hintAt=time+46;idled=false}
 function button(id,word,kind='pill',other=''){return '<button class="'+kind+'" data-do="'+id+'" '+other+'>'+word+'</button>'}
 function keyButton(id,shortcut,label,kind='small',attrs=''){
   const key=shortcut.split(' ')[0]
@@ -127,7 +126,6 @@ function chooseReply(k){
 function world(){
   panel('world','')
   refresh()
-  resetHelp()
 }
 function savedArea(prior){
   return ['moon','silk'].includes(prior.position?.path)?'The moonlit piazza':V.names[prior.area]
@@ -143,10 +141,11 @@ function savedPlace(prior){
 function title(){
   const prior=saved()
   a.started=false
-  panel('title',picture('summer')+'<div class="cover"><i class="beacon" aria-hidden="true"></i><svg viewBox="0 0 180 52" class="flourish" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M10 40q10-6 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0 M55 48q9-5 18 0t18 0t18 0t18 0"/><path d="M60 33A31 31 0 0 1 120 33 M48 31l-9-2 M132 31l9-2 M51 21l-7-4 M129 21l7-4"/></g><g fill="currentColor"><circle cx="74" cy="27" r="3.5"/><circle cx="90" cy="21" r="4.2"/><circle cx="106" cy="27" r="3.5"/></g></svg><h1>Three Taps <i>Across the Bay</i></h1>'+(prior?savedPlace(prior):'')+button('begin',prior?'Continue &nbsp; ›':'Begin &nbsp; ›','choice')+(prior?button('new','Start again','secondary'):'')+'</div>',{begin:()=>begin(prior),new:()=>restart(title)})
+  $('goal').textContent=''
+  panel('title',picture('summer')+'<div class="cover"><i class="beacon" aria-hidden="true"></i><svg viewBox="0 0 180 52" class="flourish" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M10 40q10-6 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0 M55 48q9-5 18 0t18 0t18 0t18 0"/><path d="M60 33A31 31 0 0 1 120 33 M48 31l-9-2 M132 31l9-2 M51 21l-7-4 M129 21l7-4"/></g><g fill="currentColor"><circle cx="74" cy="27" r="3.5"/><circle cx="90" cy="21" r="4.2"/><circle cx="106" cy="27" r="3.5"/></g></svg><h1>Three Taps <i>Across the Bay</i></h1>'+(prior?savedPlace(prior):'')+button('begin',prior?'Continue':'Begin','choice')+(prior?button('new','Start again','secondary'):'')+'</div>',{begin:()=>begin(prior),new:()=>restart(title)})
 }
 function makeTown(){
-  return Platform.town({canvas:$('town'),art:townArt,keys,sound:Sound,save,refresh,resetHelp,names:V.names,
+  return Platform.town({canvas:$('town'),art:townArt,keys,sound:Sound,save,refresh,names:V.names,
     mode:()=>mode,ping,talk:lines=>say('Nina',lines),
     arrive(area){
       const first=!s.visits.includes(area)
@@ -265,7 +264,12 @@ function travel(area,x,high=false,direction=1){
 }
 function refresh(){
   const goal=V.active(s)
-  $('goal').textContent=goalTitle(goal)
+  const note=goalTitle(goal)
+  if($('goal').textContent!==note){
+    $('goal').textContent=note
+    noteTime=goal==='free'?0:9
+    $('journal').classList.toggle('quiet',!noteTime)
+  }
   $('scene').setAttribute('aria-label',V.names[s.area]+'. '+$('goal').textContent)
   spots=[]
   function add(id,label,x,y,stand,go,opt={}){
@@ -358,7 +362,6 @@ function proximity(){
 }
 function walkTo(p){
   if(mode!=='world')return
-  resetHelp()
   if(p.remote|| (s.area==='wall'&&!s.high&&p.id==='slope'&&!V.canopy(s.crank).reachable)){p.go();return}
   target={x:p.stand,then:()=>{s.facing=p.x<s.x?-1:1;p.go()}}
 }
@@ -700,16 +703,19 @@ function parcel(){
 function supper(){
   const view=picture('visitor')
   function linger(){
-    const invite=town?keyButton('withLina','2','Make up a tune with Lina'):''
-    const options=keyButton('again','1','Play with the glasses again')+invite+keyButton('close','Escape','Back to the village','small back')
-    panel('supper',view+'<div class="tray puzzle">'+options+'</div>',{
+    const invite=town?keyButton('withLina','2','Make up a tune with Lina','replyLine'):''
+    const options=keyButton('close','Escape','Back to the village','replyLine')+keyButton('again','1','Play the glasses again','replyLine')+invite
+    panel('supper',view+'<div class="subtitle ask encore"><div class="replies">'+options+'</div></div>',{
       again:play,withLina:()=>{world();town.highlight('echo')},advance:world,close:world
     })
   }
   function duet(){
-    if(!s.supper){s.supper=true;progress()}
+    const first=!s.supper
+    if(first){s.supper=true;progress()}
     Sound.song('duet',.94,.16);quietAt=time+112
-    linger()
+    if(!first){linger();return}
+    const end='<span class="ending">The End</span><span class="stepCue">After supper &nbsp;›</span>'
+    panel('supper',view+button('advance',end,'subtitle finale'),{advance:linger,close:world})
   }
   function play(){
     Sound.fade(.68);quietAt=time+86
@@ -760,12 +766,8 @@ function gate(){
   }else travel('piazza',248)
 }
 function readCard(){
-  const newClue=!s.letter&&!s.fountain
   s.letter=true;save()
-  postcard('card',()=>{
-    world()
-    if(newClue)ping('New in my notebook · Open the fountain’s drawer',4.8)
-  })
+  postcard('card')
 }
 function postcard(id,back=world){
   Sound.page()
@@ -968,7 +970,7 @@ function fountain(){
   const verse=s.letter?keyButton('verse','H','Reread the rooftop verse','secondary','id="verse"')+'<i id="lyric" hidden>'+prints.card[3]+'</i>':s.cafe?'The woman in red said to look by the lemon tree in the roof garden.':'I’ll ask the woman in red at the café. She’s got a good view of the lion.'
   const reveal=()=>{$('verse').hidden=true;$('lyric').hidden=false}
   const buttons=keyButton('clear','Backspace','Clear notes','small','id="clearNotes"')+
-    keyButton('take','F','Take the print','small','id="takePrint" hidden')+button('close','Back to piazza','small')
+    keyButton('take','F','Read the back','small','id="takePrint" hidden')+button('close','Back to piazza','small')
   const stamp=picture('stamp')
   const drawer=button('take',stamp,'hiddenPrint','id="printInside" aria-label="Look inside the drawer" hidden')+
     '<div class="drawer">'+stamp+bells+'</div>'
@@ -1068,7 +1070,6 @@ function cross(){
   Sound.song('concert',1,1.1);quietAt=time+78
   world()
   ping(s.delivered?'We did it! I bet Rosa can hear “Three Taps” from the terrace.':'We did it! They’re playing a song called “Three Taps.”',4.6)
-  after(4.31,()=>{if(mode==='world'&&s.area==='band')ping('I tucked the concert poster into my notebook.',3.6)})
 }
 
 
@@ -1138,7 +1139,7 @@ function placePages(f){
     const mark=here?'aria-current="location"':''
     const number='<kbd>'+(i+1)+'</kbd>'
     rows.push(button(area,number+name+(here?'<i>Here</i>':''),'place',mark))
-    pins.push(button(area,'<img alt="" src="'+Paint.image(area)+'">'+number,'pin',
+    pins.push(button(area,'<img alt="" src="'+Paint.image(area)+'">','pin',
       mark+' aria-label="'+name+'" title="'+name+'" style="left:'+x/3.2+'%;top:'+y/2.9+'%"'))
   }
   const roads=[['home','wall'],['wall','garden'],['wall','piazza'],['piazza','shop'],['piazza','band'],['piazza','station'],['station','night']]
@@ -1162,7 +1163,7 @@ function placePages(f){
     <g fill="none" stroke="#966f42" stroke-width="1.6" stroke-linecap="round"><path d="M201 28q6 -1 9 4q3 -6 8 -6M218 18q4 -1 7 3q2 -5 6 -5"/></g>
     <g fill="none" stroke="#fffadc" stroke-width="2"><use href="#waves" x="106" y="200"/><use href="#waves" x="84" y="252"/><use href="#waves" x="265" y="228"/><use href="#waves" x="257" y="238"/><use href="#waves" x="22" y="266"/></g>
     <g transform="translate(232 247) rotate(8)" stroke="#245668" stroke-linejoin="round"><path fill="#ba4026" d="M-15 5H15L8 11H-8Z"/><path fill="#fff8d8" d="M-1 -19L-12 2H-1ZM2 -13V2H12Z"/></g>
-    <g fill="none" stroke="#97502b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 6">${paths}</g>
+    <g fill="none" stroke="#866534" stroke-width="1.75" stroke-linecap="round" opacity=".63">${paths}</g>
   </svg>`
   const list='<div class="tag">My map</div><h2>Places I’ve been</h2><div class="tasks">'+rows.join('')+'</div>'
   const tip=visited.length===1?'I’ll draw the next place when I get there.':'Click a place or press its number to go there.'
@@ -1174,13 +1175,17 @@ function notebook(tab='notes'){
   const point=[goal,s.area,s.high,s.position?.path,s.position?.lift,s.crank,s.runner].join('/')
   if(hintKey!==point){hintLevel=0;hintKey=point}
   const guide=route(goal),items=[]
-  const f={close:world,notes:()=>notebook(),places:()=>notebook('places'),prints:()=>notebook('prints'),hint:()=>{hintLevel=(hintLevel+1)%4;notebook()}}
+  const album=Object.entries(prints).filter(([, [key]])=>s[key])
+  const tabs=['notes','places']
+  if(album.length)tabs.push('prints')
+  const f={close:world,hint:()=>{hintLevel=(hintLevel+1)%4;notebook()}}
+  for(const name of tabs)f[name]=()=>notebook(name)
   function task(id,key,done=false,label=done?goals[key]:goalTitle(key)){
-    if(done)items.push('<span class="task"><s>✓ &nbsp;'+label+'</s></span>')
+    if(done)items.push('<span class="task"><s>'+label+'</s></span>')
     else{
       f['pin'+id]=()=>follow(id)
       const origin='<small>'+memory(key)[0]+'</small>'
-      items.push(button('pin'+id,(key===goal?'✦':'○')+' &nbsp;'+label+origin,key===goal?'on':''))
+      items.push(button('pin'+id,label+origin,key===goal?'on':''))
     }
   }
   if(V.main(s)!=='free')task('main',V.main(s))
@@ -1205,8 +1210,8 @@ function notebook(tab='notes'){
   if(s.spoon)task('shade','shade',true)
   if(s.supper)task('supper','supper',true)
   const choices=items.filter(item=>item.startsWith('<button')).length
-  const tip=goal==='free'?(choices?'Choose a note if you feel like exploring.':''):choices>1?'Choose a note to follow it.':'The star marks my current note.'
-  let page='<div class="tag">31 August &nbsp; / &nbsp; '+(s.area==='night'?'Across the water':s.supper?'Supper time':'Late afternoon')+'</div><h2>'+(goal==='free'?'Today’s notes':'Things to do')+'</h2><div class="tasks log">'+items.join('')+'</div><p class="desc">'+tip+'</p>'
+  const tip=choices>1?'Choose a note to follow it.':''
+  let page='<div class="tag">31 August &nbsp; / &nbsp; '+(s.area==='night'?'Across the water':s.supper?'Supper time':'Late afternoon')+'</div><h2>Today’s notes</h2><div class="tasks log">'+items.join('')+'</div><p class="desc">'+tip+'</p>'
   const margin=s.supper?(s.tune?'Lina can play my tune backwards. Show-off.':s.lemon?'I’m going to ask Lina to teach me to sew a lemon.':s.apron?'I hope Rosa likes the apron I’m going to make her.':'Three forks. I counted twice.'):s.met?'Forty years here. A few minutes for Lina.':s.sighted?'It’s night on the other side of the bay.':s.answered?'Three taps, then three flashes.':s.beacon?'Why can I see two lighthouses from the roof?':s.trail?'The cat got up there without turning a single crank.':s.walkedShadow?'I walked on a shadow. Me. In my ordinary shoes.':s.cafe?'The lion in the piazza knows a song.':'Forty years is a very long time between dinners.'
   let right=''
   if(tab==='notes'){
@@ -1237,12 +1242,12 @@ function notebook(tab='notes'){
     right=spread.map
   }
   if(tab==='prints'){
-    right='<div class="prints">'+Object.entries(prints).filter(([id])=>!['passage','visitor','keepsake','vespers'].includes(id)||s[prints[id][0]]).map(([id,[key,title]])=>{
+    right='<div class="prints">'+album.map(([id,[,title]])=>{
       f[id]=()=>postcard(id,()=>notebook('prints'))
-      return button(id,(s[key]?'<img alt="" src="'+Paint.image(id)+'">':'<div class="empty">?</div>')+'<span>'+(s[key]?title:({proof:'In the print shop',card:'Above the lane',stamp:'Under the lion',concert:'On the wall'})[id])+'</span>','',s[key]?'':'disabled')
+      return button(id,'<img alt="" src="'+Paint.image(id)+'"><span>'+title+'</span>','')
     }).join('')+'</div>'
   }
-  panel('book','<div class="veil"><div class="book">'+closeButton+'<section>'+page+'</section><section><div class="tabs">'+['notes','places','prints'].map(name=>button(name,name[0].toUpperCase()+name.slice(1),name===tab?'selected':'')).join('')+'</div>'+right+'</section></div></div>',f)
+  panel('book','<div class="veil"><div class="book">'+closeButton+'<section>'+page+'</section><section><div class="tabs">'+tabs.map(name=>button(name,name[0].toUpperCase()+name.slice(1),name===tab?'selected':'')).join('')+'</div>'+right+'</section></div></div>',f)
 }
 function openLoggia(){
   const fromSettings=mode==='settings'
@@ -1257,11 +1262,11 @@ function openLoggia(){
 }
 function settings(){
   const slider=(k,label)=>'<label class="setting">'+label+'<input type="range" id="'+k+'" min="0" max="1" step=".01" value="'+Sound.mix[k]+'"></label>'
-  panel('settings','<div class="veil"><article class="paper">'+closeButton+'<h2>Three Taps Across the Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and E to turn.':'← → Walk')+' &nbsp; <kbd>F</kbd> Interact'+(town?' &nbsp; <kbd>P</kbd> Places':'')+' &nbsp; <kbd>J</kbd> Notebook &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions">'+button('close','Resume')+button('loggia','The Lemon Loggia','small')+button('lookout','3D lookout','small')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
+  panel('settings','<div class="veil"><article class="paper menuPage pause">'+closeButton+'<h2>Three Taps Across the Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and E to turn.':'← → Walk')+' &nbsp; <kbd>F</kbd> Interact<br>'+(town?'<kbd>P</kbd> Places &nbsp; ':'')+'<kbd>J</kbd> Notebook and clues &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions excursions">'+button('loggia','The Lemon Loggia','small')+button('lookout','The lookout','small')+'</div><div class="actions">'+button('close','Resume')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
   for(const k of ['music','effects'])$(k).oninput=e=>Sound.volume(k,Number(e.target.value))
 }
 function restart(cancel){
-  panel('restart','<div class="veil"><div class="paper"><h2>Start again?</h2><p>This will replace the saved afternoon on this device.</p><div class="actions">'+button('close','Keep my place')+button('new','Start again','secondary')+'</div></div></div>',{close:cancel,new:()=>{
+  panel('restart','<div class="veil"><div class="paper menuPage"><h2>Start again?</h2><p>This will replace the saved afternoon on this device.</p><div class="actions">'+button('close','Keep my place')+button('new','Start again','secondary')+'</div></div></div>',{close:cancel,new:()=>{
     try{AfternoonSave.reset()}catch{
       if(storeOK){cancel();ping('The save changed in another tab. Reload to see it.',5,true);return}
     }
@@ -1276,7 +1281,6 @@ $('scene').onclick=e=>{
   if(mode!=='world')return
   const r=$('scene').getBoundingClientRect()
   const x=(e.clientX-r.left)*1672/r.width,y=(e.clientY-r.top)*941/r.height
-  resetHelp()
   if(s.area==='home'&&x<V.terraceLanding&&y>752){walkTo(spots.find(p=>p.id==='lane'));return}
   if(s.area==='wall'){
     if(!s.high&&x<155&&y>700){walkTo(spots.find(p=>p.id==='terrace'));return}
@@ -1307,7 +1311,7 @@ document.addEventListener('keydown',e=>{
     if(k==='j'){notebook();return}
     if(k==='p'){notebook('places');return}
     if(k==='shift'){for(const p of spots)p.el.classList.add('show');return}
-    if(['arrowleft','arrowright','a','d'].includes(k)){target=null;keys.add(k);resetHelp()}
+    if(['arrowleft','arrowright','a','d'].includes(k)){target=null;keys.add(k)}
     if(interact||k==='arrowup'||k==='arrowdown'){
       if(nearby)walkTo(nearby)
       else if(s.area==='wall'&&s.high&&k==='arrowdown')walkTo(spots.find(p=>p.id==='down'))
@@ -1336,6 +1340,10 @@ function tick(dt){
   jobs=jobs.filter(j=>j.when>time)
   for(const j of due)j.fn()
   if(time>=toastUntil)$('toast').className=''
+  if(mode==='world'&&noteTime>0){
+    noteTime-=dt
+    if(noteTime<=0)$('journal').classList.add('quiet')
+  }
   const step=(v,to,n)=>Math.abs(v-to)<n?to:v+Math.sign(to-v)*n
   a.chime=Math.max(0,(a.chime||0)-dt*3.6)
   a.lift=step(a.lift,0,dt*444)
@@ -1357,10 +1365,7 @@ function tick(dt){
     Sound.song(s.area==='night'||['moon','silk'].includes(s.position?.path)?'nocturne':s.area==='garden'?'echo':s.concert?'concert':'terrace',s.area==='band'?.95:.61)
     quietAt=time+104+(time%24)
   }
-  if(town){
-    if(time>=hintAt&&!idled&&V.active(s)!=='free'){idled=true;ping('Stuck? Choose “Where do I go?” in the yellow notebook.',5.2,true)}
-    return
-  }
+  if(town)return
   const dir=(keys.has('arrowright')||keys.has('d')?1:0)-(keys.has('arrowleft')||keys.has('a')?1:0)
   const speed=dt*(s.high?229:s.area==='piazza'?295:323)
   const start=s.x, wanted=target?target.x:s.x+dir*speed
@@ -1379,9 +1384,6 @@ function tick(dt){
   if(target&&move.arrived){
     const then=target.then;target=null;a.walking=false;save()
     then?.()
-  }
-  if(mode==='world'&&time>=hintAt&&!idled&&V.active(s)!=='free'){
-    idled=true;ping('Need a lead? Your yellow notebook has directions and clues.',5.7,true)
   }
 }
 function animate(stamp){
@@ -1416,7 +1418,7 @@ function radio(){
   const station=(id,number,title,enabled=true)=>button(id,'<span>'+number+'</span> '+title,'pill',enabled?'':'disabled')
   const stations=station('one','I','Three Taps')+station('two','II','Across the water')+
     station('three','III',s.concert?'The bandstand':'Off air until the concert',s.concert)
-  panel('radio','<div class="veil"><div class="paper">'+closeButton+'<div class="tag">Radio Marina</div><h2>The old radio</h2><p>The tuning dial has three little pencil marks.</p><div class="stations">'+stations+'</div>'+button('off','Switch off','small')+'</div></div>',{close:world,one:()=>choose('terrace'),two:()=>choose('echo'),three:()=>choose('concert'),off:()=>choose(null)})
+  panel('radio','<div class="veil"><div class="paper menuPage radio">'+closeButton+'<div class="tag">Radio Marina</div><h2>The old radio</h2><p>The tuning dial has three little pencil marks.</p><div class="stations">'+stations+'</div>'+button('off','Switch off','small')+'</div></div>',{close:world,one:()=>choose('terrace'),two:()=>choose('echo'),three:()=>choose('concert'),off:()=>choose(null)})
 }
 let inks=null
 function screens(){
