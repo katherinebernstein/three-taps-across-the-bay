@@ -1,6 +1,6 @@
 'use strict'
 const Sound = (() => {
-  const clips={}, files=['bay','concert','terrace','echo','nocturne','duet','answers','sounds','notes','page','water','purr']
+  const clips={}, files=['bay','concert','rehearsal','terrace','echo','nocturne','duet','answers','sounds','notes','page','water','purr']
   let audio, music, effects, tune, surf, fountain, waterVolume=0, pending, ready=false, lastStep=-1, muted=false, coastLevel=1
   const mix={music:.82, effects:.8}
   try{ const value=JSON.parse(localStorage.getItem('afternoon.sound')); if(value)Object.assign(mix,value) }catch{}
@@ -41,7 +41,7 @@ const Sound = (() => {
       gain.gain.linearRampToValueAtTime(0,t+len/speed)
       node.start(t,at,len)
     }else node.start(t,at)
-    return {node,gain,name}
+    return {node,gain,name,start:t}
   }
   function fade(duration=1.4){
     pending=null
@@ -58,6 +58,12 @@ const Sound = (() => {
     tune=clip(name,0,null,vol,1,delay,music,false,.29)
     const live=tune
     live.node.onended=()=>{if(tune===live)tune=null}
+  }
+  function performance(){
+    if(tune&&(tune.name==='concert'||tune.name==='rehearsal')){
+      return {name:tune.name,time:audio.currentTime-tune.start}
+    }
+    return null
   }
   function start(newAfternoon){
     if(audio){audio.resume();if(newAfternoon)spot(1.32,.95,.41,1,1.23);return}
@@ -104,5 +110,5 @@ const Sound = (() => {
     waterVolume=v
     if(fountain)fountain.gain.gain.setTargetAtTime(v,audio.currentTime,.32)
   }
-  return {water,answer,muted:()=>muted,purr:()=>clip('purr'),page:()=>clip('page',0,null,.67,.9+Math.random()*.16),start,volume,spot,song,fade,step,note,mix,playing:()=>Boolean(tune||pending),mute,coast:v=>{coastLevel=v;if(surf)surf.gain.gain.setTargetAtTime(v,audio.currentTime,.55)}}
+  return {performance,water,answer,muted:()=>muted,purr:()=>clip('purr'),page:()=>clip('page',0,null,.67,.9+Math.random()*.16),start,volume,spot,song,fade,step,note,mix,playing:()=>Boolean(tune||pending),mute,coast:v=>{coastLevel=v;if(surf)surf.gain.gain.setTargetAtTime(v,audio.currentTime,.55)}}
 })()

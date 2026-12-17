@@ -261,7 +261,13 @@ const Village = (() => {
     const dir=['arrowleft','a'].includes(key)?-1:['arrowright','d'].includes(key)?1:0
     if(dir)return {focus:focus<0?(dir<0?0:count-1):(focus+dir+count)%count}
   }
-  return {puzzleCursor,choiceKey,canDiscover,discover,rhythm,backwards,mirrorOrder,ticket,seaMap,lights,sail,moored,reflection,headings,bearing,synced,windClock,place,aligned,fresh,restore,clamp,areas,names,canopy,ramp,catX,terraceLanding,bandStairs,shade,mast,ropes,level,wind,ports,thread,turn,bounds,walk,floor,main,active,wave,kitchen,nextLead}
+  function bandCue(s,progress){
+    if(s.area!=='band')return null
+    if(!s.concert&&progress===0)return 'rehearsal'
+    // Nina's arrival unlocks the next errand before the last player reaches the stage.
+    return s.concert&&progress===1?'concert':'crossing'
+  }
+  return {bandCue,puzzleCursor,choiceKey,canDiscover,discover,rhythm,backwards,mirrorOrder,ticket,seaMap,lights,sail,moored,reflection,headings,bearing,synced,windClock,place,aligned,fresh,restore,clamp,areas,names,canopy,ramp,catX,terraceLanding,bandStairs,shade,mast,ropes,level,wind,ports,thread,turn,bounds,walk,floor,main,active,wave,kitchen,nextLead}
 })()
 if(typeof module!=='undefined')module.exports=Village
 

@@ -60,7 +60,7 @@ const prints={
 }
 const a={started:false,line:[...V.fresh().line],walking:false,look:false,pet:false,reach:false,crank:2,levels:[...V.fresh().levels],distance:0,cat:0,band:0,flight:1,hand:0,veil:0,lift:0}
 let s=V.fresh(), mode='title', time=0, previous=0, target=null, nearby=null, spots=[], keys=new Set(), actions={}, jobs=[], lastSave=0
-let toastUntil=0, quietAt=90, noteTime=0, hintLevel=0, hintKey='', storeOK=true, ready=false, audioOK=true, cursor=0, ropeTip=false
+let bandCue=null, toastUntil=0, quietAt=90, noteTime=0, hintLevel=0, hintKey='', storeOK=true, ready=false, audioOK=true, cursor=0, ropeTip=false
 function saved(){try{return AfternoonSave.load()}catch{storeOK=false;return null}}
 function save(){
   if(!a.started||!s.intro)return
@@ -189,7 +189,8 @@ function begin(prior){
   jobs=[];quietAt=time+95;hintKey=''
   Sound.start(!prior);Sound.water(0);setCoast()
   if(prior?.patio?.inside&&town){kitchen();return}
-  Sound.song(s.area==='night'||['moon','silk'].includes(s.position?.path)?'nocturne':s.answered?'echo':s.concert?'concert':'terrace',.94,prior?.6:2.8)
+  bandCue=null
+  if(s.area!=='band')Sound.song(s.area==='night'||['moon','silk'].includes(s.position?.path)?'nocturne':s.answered?'echo':'terrace',.94,prior?.6:2.8)
   if(prior&&!town&&V.canDiscover(s)&&s.high){firstStep(done=>{target={x:565,then:done}});return}
   if(prior){
     world()
@@ -337,7 +338,7 @@ function refresh(){
       add('trio','The musicians',208,331,146,trio,{w:197,h:165,primary:!s.trio})
       add('rig','The banner ropes',385,447,356,rig,{w:121,h:125,primary:s.trio})
       add('gap','The broken bridge',1172,520,373,()=>say('Nina',['Nobody’s jumping that with an accordion.']),{w:123,h:146,remote:true})
-    }else add('encore','Ask for an encore',1460,296,1301,()=>{Sound.song('concert');quietAt=time+91;ping('Three Taps   ·   Live at the bandstand')},{w:258,h:202})
+    }else if(a.band===1)add('encore','Ask for an encore',1460,296,1301,()=>{Sound.song('concert');quietAt=time+91;ping('Three Taps   ·   Live at the bandstand')},{w:258,h:202})
   }
   if(town){town.update(spots,goal);return}
   $('hotspots').innerHTML=spots.map(p=>'<button id="spot-'+p.id+'" aria-label="'+p.label+'" class="spot'+(p.arrow?' exit':'')+(p.primary?' primary':'')+'" style="left:'+p.x/16.72+'%;top:'+p.y/9.41+'%;width:'+(p.w||106)/16.72+'%;height:'+(p.h||106)/9.41+'%"><span class="mark">'+(p.arrow||'')+'</span><span class="caption '+(p.x<210?'left':p.x>1420?'right':'')+'">'+p.label+'</span></button>').join('')
@@ -592,6 +593,7 @@ function rosa(){
   say('Aunt Rosa',s.returned?['Tap the left glass three times. I’ve only got two of those left.']:['I want to surprise my friend with our song, “Three Taps.” Can you help the band cross the broken bridge?',bandDirections])
 }
 function homecoming(){
+  if(Sound.performance()?.name!=='concert')Sound.song('concert',.55)
   s.returned=true;s.pinned='main';save()
   say('Aunt Rosa',['There it is! “Three Taps.” We used to play it right here, with two teaspoons and two glasses.','One summer we broke seven glasses. My mother started serving water in jam jars.','Try three taps on the left glass. Any rhythm you like. Gently.'])
 }
@@ -1067,9 +1069,28 @@ function cross(){
   s.concert=true;s.pinned='main';s.print=true;s.trio=true;save()
   if(!town)a.band=0
   rigClue=0
-  Sound.song('concert',1,1.1);quietAt=time+78
   world()
-  ping(s.delivered?'We did it! I bet Rosa can hear “Three Taps” from the terrace.':'We did it! They’re playing a song called “Three Taps.”',4.6)
+}
+function playBand(){
+  const cue=V.bandCue(s,a.band)
+  if(cue!==bandCue){
+    if(cue==='crossing'||!cue&&bandCue==='rehearsal'&&Sound.performance()?.name==='rehearsal'){
+      Sound.fade(.55)
+      quietAt=time+12
+    }else if(cue==='rehearsal'){
+      Sound.song('rehearsal',.8)
+      quietAt=time+39
+    }else if(cue==='concert'){
+      if(Sound.performance()?.name!=='concert')Sound.song('concert')
+      quietAt=time+78
+      if(bandCue==='crossing'){
+        refresh()
+        ping(s.delivered?'We did it! I bet Rosa can hear “Three Taps” from the terrace.':'We did it! They’re playing a song called “Three Taps.”',4.6)
+      }
+    }
+    bandCue=cue
+  }
+  a.score=Sound.performance()
 }
 
 
@@ -1354,6 +1375,7 @@ function tick(dt){
   a.flight=Math.min(1,a.flight+dt*.52)
   if(a.hand!==0&&a.hand<4)a.hand+=dt
   if(s.concert)a.band=Math.min(1,a.band+dt*.247)
+  if(a.started)playBand()
   if(s.area==='wall'&&!town)a.cat=Math.min(1,a.cat+dt*(a.cat<0?.66:.5))
   if(mode!=='world'&&mode!=='stride'){
     actions.tick?.(dt)
@@ -1361,9 +1383,9 @@ function tick(dt){
     return
   }
   if(!town&&s.area==='piazza')Sound.water(.11+.71* Math.exp(-(((s.x-600)/334)**2)))
-  if(time>quietAt&&!Sound.playing()){
-    Sound.song(s.area==='night'||['moon','silk'].includes(s.position?.path)?'nocturne':s.area==='garden'?'echo':s.concert?'concert':'terrace',s.area==='band'?.95:.61)
-    quietAt=time+104+(time%24)
+  if(time>quietAt&&!Sound.playing()&&bandCue!=='crossing'){
+    Sound.song(bandCue||(s.area==='night'||['moon','silk'].includes(s.position?.path)?'nocturne':s.area==='garden'?'echo':'terrace'),bandCue==='concert'?.95:.61)
+    quietAt=time+(bandCue==='rehearsal'?39:104)+(time%24)
   }
   if(town)return
   const dir=(keys.has('arrowright')||keys.has('d')?1:0)-(keys.has('arrowleft')||keys.has('a')?1:0)

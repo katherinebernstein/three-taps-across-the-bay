@@ -244,6 +244,7 @@ const Paint = typeof document!=='undefined' && (() => {
     for(const dx of [6,w-6])ellipse(dx,0,6,6,'#ffd686')
     c.restore()
   }
+  const musicians=[]
   function band(s,a,t){
     a.levels.forEach((z,i)=>flag(i,z,t,true))
     a.levels.forEach((z,i)=>flag(i,z,t,false))
@@ -256,16 +257,21 @@ const Paint = typeof document!=='undefined' && (() => {
       ellipse(x-8,487,48,7,'#341e2a55')
       c.save();c.translate(x,y)
       c.scale(u>=1?-1:1,1)
-      c.rotate(moving?Math.cos(u*37)*.047:s.concert?Math.sin(t*5.98+i*.39)*.017:0)
       if(moving){
+        c.rotate(Math.cos(u*37)*.047)
         const j=Math.floor(u*24)%4, row=[0,334,670][i],height=[330,332,351][i]
         const centre=[222,603,958,1338][j]
         const frameWidth=358*h/height
         c.drawImage(art.march,centre-179,row,358,height,-frameWidth*.49,-h,frameWidth,h*1.03)
-      }else c.drawImage(art.bandmates,i*716,0,716,732,-w/2,-h,w,h)
+      }else if(reduced)c.drawImage(art.bandmates,i*716,0,716,732,-w/2,-h,w,h)
+      else{
+        const player=musicians[i]??=Platform.musician(art.bandmates,i)
+        player.pose(t,a.score)
+        c.drawImage(player.frame,-w/2,-h,w,h)
+      }
       c.restore()
     })
-    if(s.concert)for(let j=0;j<12;j++){
+    if(!reduced&&a.score?.name==='concert')for(let j=0;j<12;j++){
       const u=(t*.21+j*.618)%1
       c.save();c.globalAlpha=.77*Math.sin(u*Math.PI)
       c.fillStyle='#fff7b5';c.font='24px Georgia'
