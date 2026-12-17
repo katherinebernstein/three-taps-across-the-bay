@@ -78,7 +78,7 @@ function mirror(){
   const ids=Object.keys(points)
   const f={close:world,clue:()=>{$('mirrorNote').textContent=hints[s.mirrors]+' Try the '+points[V.mirrorOrder[s.mirrors]][0].toLowerCase()+'.'},
     key:(k,interact)=>{
-      if(k==='e'&&document.activeElement.tagName==='BUTTON'){document.activeElement.click();return true}
+      if(k==='f'&&document.activeElement.tagName==='BUTTON'){document.activeElement.click();return true}
       if(interact&&document.activeElement.tagName!=='BUTTON'){aim(ids[selected]);return true}
       if(!k.startsWith('arrow'))return false
       selected=(selected+(['arrowleft','arrowup'].includes(k)?ids.length-1:1))%ids.length
@@ -279,7 +279,7 @@ function funicular(down=false,preview=false){
   },tick:dt=>view?.update(dt,keys),timetable:()=>{view?.stop();timetable()}}
   const ride=canRide||preview?button('ride',preview?'Try the ride':down?'Ride down':'Ride up','small','id="ride"'):button('timetable','Read the timetable','small')
   const back=button('close',preview?'Back to settings':down?'Back to the station':'Back to the piazza','secondary')
-  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and R to look around':'Walk with WASD · Drag to look around')+'</div>'+ride+back+'</div>',f)
+  panel('platform','<div id="platform" aria-label="Inside the funicular"></div><div class="tray" id="platformTray"><div id="lookHint">'+(aboard?'Drag or use Q and E to look around':'Walk with WASD · Drag to look around')+'</div>'+ride+back+'</div>',f)
   try{
     if(town)view=preview?town.lookout($('platform'),arrive):town.ride($('platform'),down,arrive)
     else{

@@ -139,7 +139,7 @@ function makeTown(){
       if(first)s.visits.push(area)
       setCoast();Sound.water(0);save()
       if(first&&area==='band'&&!s.concert)ping('The middle of the bridge is gone.',2.1)
-      if(first&&area==='wall'&&Math.cos(s.position.yaw)<-.33)ping('Turn toward the red awning   ·   Drag or use Q and R',5.2)
+      if(first&&area==='wall'&&Math.cos(s.position.yaw)<-.33)ping('Turn toward the red awning   ·   Drag or use Q and E',5.2)
     },
     story(id,preview,crossing){
       if(id==='line')moveLine(preview)
@@ -186,7 +186,7 @@ function begin(prior){
   }
   function start(){
     s.intro=true;world()
-    ping(town?'WASD to walk   ·   Drag to turn   ·   E to interact':'Click to walk, or use the left and right arrows.',5.9)
+    ping(town?'WASD to walk   ·   Drag to turn   ·   F to interact':'Click to walk, or use the left and right arrows.',5.9)
     save()
   }
   function ask(){
@@ -371,7 +371,7 @@ function firstStep(stride,resume=world){
   a.wonder=true
   Sound.fade(.38);quietAt=time+16;Sound.note(3,0,.54)
   const [side,color,...crop]=speakers.Nina
-  const text=Paint.portrait(...crop)+'<span class="speaker">Nina</span>Wait. What’s holding me up? <span class="tryStep"><kbd>E</kbd> Take another step</span>'
+  const text=Paint.portrait(...crop)+'<span class="speaker">Nina</span>Wait. What’s holding me up? <span class="tryStep"><kbd>F</kbd> Take another step</span>'
   function move(){
     panel('stride','')
     Sound.note(1,0,.36)
@@ -665,7 +665,7 @@ function blueAwning(preview,crossing){
       checked?'Slide the blue awning in daylight. Check the tip of its shadow in moonlight.':'In moonlight, the tip of the blue awning’s shadow has to touch my tile.'
     const control=moon?s.runner?'Back to daylight':'Step onto the shadow':'Borrow the moon'
     const shift=moon?'':button('less','↙ &nbsp; Slide left','small',s.runner===-2?'disabled':'')+button('more','Slide right &nbsp; ↗','small',s.runner===2?'disabled':'')
-    panel('awning',closeButton+'<div class="tray awning"><span role="status">'+clue+'</span><div>'+shift+button('turn','<kbd>E</kbd> '+control,'small')+'</div></div>',
+    panel('awning',closeButton+'<div class="tray awning"><span role="status">'+clue+'</span><div>'+shift+button('turn','<kbd>F</kbd> '+control,'small')+'</div></div>',
       {key,close:leave,less:()=>move(-1),more:()=>move(1),turn})
   }
   render()
@@ -1211,7 +1211,7 @@ function openLoggia(){
 }
 function settings(){
   const slider=(k,label)=>'<label class="setting">'+label+'<input type="range" id="'+k+'" min="0" max="1" step=".01" value="'+Sound.mix[k]+'"></label>'
-  panel('settings','<div class="veil"><article class="paper">'+closeButton+'<h2>Three Taps Across the Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and R to turn.':'← → Walk')+' &nbsp; <kbd>E</kbd> Interact'+(town?' &nbsp; <kbd>P</kbd> Places':'')+' &nbsp; <kbd>J</kbd> Notebook &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions">'+button('close','Resume')+button('loggia','The Lemon Loggia','small')+button('lookout','3D lookout','small')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
+  panel('settings','<div class="veil"><article class="paper">'+closeButton+'<h2>Three Taps Across the Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and E to turn.':'← → Walk')+' &nbsp; <kbd>F</kbd> Interact'+(town?' &nbsp; <kbd>P</kbd> Places':'')+' &nbsp; <kbd>J</kbd> Notebook &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions">'+button('close','Resume')+button('loggia','The Lemon Loggia','small')+button('lookout','3D lookout','small')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
   for(const k of ['music','effects'])$(k).oninput=e=>Sound.volume(k,Number(e.target.value))
 }
 function restart(cancel){
@@ -1252,7 +1252,7 @@ document.addEventListener('keydown',e=>{
   }
   if(k.startsWith('arrow'))e.preventDefault()
   if(e.repeat)return
-  const interact=['e','enter',' '].includes(k)
+  const interact=['f','enter',' '].includes(k)
   if(k==='m'){const muted=Sound.mute();if(mode==='settings')settings();else ping(muted?'Sound off':'Sound on',1.4);return}
   if(actions.key?.(k,interact)){e.preventDefault();return}
   if(mode==='world'){

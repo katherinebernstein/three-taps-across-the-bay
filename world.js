@@ -247,7 +247,7 @@ const Village = (() => {
     return next.some(v=>Math.abs(v)>6)?pair:next
   }
   function choiceKey(key,focus,count){
-    if(['e','enter',' '].includes(key))return focus<0?{prompt:true}:{select:focus}
+    if(['f','enter',' '].includes(key))return focus<0?{prompt:true}:{select:focus}
     const number=key==='0'?10:Number(key)
     if(number>0&&number<=count)return {select:number-1}
     const dir=['arrowleft','a'].includes(key)?-1:['arrowright','d'].includes(key)?1:0
