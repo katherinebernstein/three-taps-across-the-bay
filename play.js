@@ -11,10 +11,10 @@ function memory(goal){
     case 'music':return !s.concert&&V.level(s.levels)?['The band at the footbridge','band','I lined up the three banner shadows. I’ll go first. The clarinet player looks relieved.']:s.bandFirst?['The broken footbridge','band','I found the musicians stranded across the gap from the bandstand. They need a way to get their instruments across.']:['Rosa on the terrace','dinner','Rosa wants to surprise her friend with “Three Taps,” the song they wrote together. The band is stuck at the broken footbridge.']
     case 'home':return ['The concert at the bandstand','concert','The musicians made it across! They’re playing “Three Taps,” the song Rosa and her friend wrote. I’ll go tell Rosa on the terrace.']
     case 'glass':return ['Rosa at the dinner table','dinner','Rosa and her friend used to play their song with teaspoons. I get to make up three taps on the left glass.']
-    case 'signal':return ['Three taps at Rosa’s table','glass','The other glass rang all by itself. Then I saw three flashes across the bay. I can look for them with the telescope in the roof garden.']
+    case 'signal':return ['Three taps at Rosa’s table','glass','The other glass rang all by itself. Then I saw three flashes across Mirella Bay. I can look for them with the telescope in the roof garden.']
     case 'report':return ['The rooftop telescope','signal',s.letter?'That big red bow is in the old picture, too. I’ll tell Rosa about the girl at the far lighthouse.':'A girl at the far lighthouse flashed a mirror at me. I’ll tell Rosa about her straw hat and the red bow.']
     case 'mirror':return ['Rosa’s pocket mirror','watch','Rosa’s going to teach me their secret greeting. I’ll take her mirror to the table and follow her directions.']
-    case 'ride':return ['The light across the bay','watch','Lina signaled back. Rosa gave me her old ticket for the red funicular in the piazza. At the top there’s a way across to Lina.']
+    case 'ride':return ['The light on the far shore','watch','Lina signaled back. Rosa gave me her old ticket for the red funicular in the piazza. At the top there’s a way across to Lina.']
     case 'chart':return ['Rosa on the terrace','station','Rosa last saw Lina at the moon door. There’s a little red boat on the chart table at the station. I’ll take a closer look.']
     case 'door':return ['The chart table','station','The boat reached the harbor. I heard the latch click on the door with the gold moon at the upper station.']
     case 'friend':return ['Beyond the moon door','night','It’s night here. The girl with the mirror is standing by the red carriage.']
@@ -55,7 +55,7 @@ const prints={
  passage:['shared','The return ticket','Two halves of one ticket','I put the edges together. Every little tear matched.','Lina wrote “Save me the chair by the sea.” Rosa kept it empty for forty years.'],
  proof:['proof','The two ports','Fresh off the press','I thought I’d printed the lighthouse twice. Then I saw the moon.','One little boat, and its shadow reaches both shores.'],
  card:['letter','The last summer','On the back, in faded pencil','“Rosa, remember how we opened the lion’s drawer? The sun wakes the flower. The moon puts it to bed. The flower dreams of the sun.”','Below the verse is a sketch of the lion fountain in the piazza. There are three blue tiles on the basin.'],
- concert:['print','Three Taps','Tonight in the piazza','Local musicians. One night only. Children, old friends, and cats admitted free.','I bet I know who put the accordion right in the middle.'],
+ concert:['print','Three Taps','Tonight in Mirella’s piazza','Local musicians. One night only. Children, old friends, and cats admitted free.','I bet I know who put the accordion right in the middle.'],
  stamp:['fountain','The singing lion','Inside the fountain’s drawer','On the back, a promise signed with an R and a backwards L.','“We’ll meet when our shadows touch.”']
 }
 const a={started:false,line:[...V.fresh().line],walking:false,look:false,pet:false,reach:false,crank:2,levels:[...V.fresh().levels],distance:0,cat:0,band:0,flight:1,hand:0,veil:0,lift:0}
@@ -142,7 +142,7 @@ function title(){
   const prior=saved()
   a.started=false
   $('goal').textContent=''
-  panel('title',picture('summer')+'<div class="cover"><i class="beacon" aria-hidden="true"></i><svg viewBox="0 0 180 52" class="flourish" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M10 40q10-6 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0 M55 48q9-5 18 0t18 0t18 0t18 0"/><path d="M60 33A31 31 0 0 1 120 33 M48 31l-9-2 M132 31l9-2 M51 21l-7-4 M129 21l7-4"/></g><g fill="currentColor"><circle cx="74" cy="27" r="3.5"/><circle cx="90" cy="21" r="4.2"/><circle cx="106" cy="27" r="3.5"/></g></svg><h1>Three Taps <i>Across the Bay</i></h1>'+(prior?savedPlace(prior):'')+button('begin',prior?'Continue':'Begin','choice')+(prior?button('new','Start again','secondary'):'')+'</div>',{begin:()=>begin(prior),new:()=>restart(title)})
+  panel('title',picture('summer')+'<div class="cover"><i class="beacon" aria-hidden="true"></i><svg viewBox="0 0 180 52" class="flourish" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M10 40q10-6 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0 M55 48q9-5 18 0t18 0t18 0t18 0"/><path d="M60 33A31 31 0 0 1 120 33 M48 31l-9-2 M132 31l9-2 M51 21l-7-4 M129 21l7-4"/></g><g fill="currentColor"><circle cx="74" cy="27" r="3.5"/><circle cx="90" cy="21" r="4.2"/><circle cx="106" cy="27" r="3.5"/></g></svg><h1>Three Taps <i>Across Mirella Bay</i></h1>'+(prior?savedPlace(prior):'')+button('begin',prior?'Continue':'Begin','choice')+(prior?button('new','Start again','secondary'):'')+'</div>',{begin:()=>begin(prior),new:()=>restart(title)})
 }
 function makeTown(){
   return Platform.town({canvas:$('town'),art:townArt,keys,sound:Sound,save,refresh,names:V.names,
@@ -194,7 +194,7 @@ function begin(prior){
   if(prior){
     world()
     if(V.active(s)==='shade'&&!s.position?.path)ping('Lina left a parcel above the piazza.',4)
-    else if(V.active(s)==='signal')ping('Three flashes across the bay. I need the telescope in the roof garden.',4)
+    else if(V.active(s)==='signal')ping('Three flashes across Mirella Bay. I need the telescope in the roof garden.',4)
     else if(!town)ping(savedArea(s),4)
     return
   }
@@ -217,7 +217,7 @@ function begin(prior){
   }
   say('Nina',[
     'Aunt Rosa! The good glasses! Who’s getting married?',
-    ['Aunt Rosa','Nobody. I’d have baked a much bigger cake.']
+    ['Aunt Rosa','In Mirella? Half the town would know before the groom.']
   ],ask)
 }
 function subtitle(who,words){
@@ -649,7 +649,7 @@ function glasses(){
       say('Nina',[['Nina','I didn’t touch that one.','glass'],
         ['Aunt Rosa','I’ve tapped on that glass every summer for forty years.','glass'],
         ['Aunt Rosa','That’s the first time she’s tapped back.','glass'],
-        ['Nina','There! Across the bay. Three flashes.'],
+        ['Nina','There! Three flashes from across Mirella Bay!'],
         ['Aunt Rosa','Her little mirror! Nina, can you see her through the telescope in the roof garden?']],world,picture('watch')+'<i class="glint answerFlash"></i>')
     })
   }
@@ -820,7 +820,7 @@ function telescope(){
     const focused=s.answered&&pos>=76
     $('focus').hidden=!focused
     $('lensnote').hidden=focused
-    $('lensnote').textContent=s.answered?'Find the flashes across the bay':found?'Two lighthouses. I can barely see the far one.':'Look across the bay'
+    $('lensnote').textContent=s.answered?'Find the flashes over Mirella Bay':found?'Two lighthouses. I can barely see the far one.':'Look across Mirella Bay'
   }
   function focus(){
     if(!s.answered||pos<76)return
@@ -1165,7 +1165,7 @@ function placePages(f){
     <g transform="translate(232 247) rotate(8)" stroke="#245668" stroke-linejoin="round"><path fill="#ba4026" d="M-15 5H15L8 11H-8Z"/><path fill="#fff8d8" d="M-1 -19L-12 2H-1ZM2 -13V2H12Z"/></g>
     <g fill="none" stroke="#866534" stroke-width="1.75" stroke-linecap="round" opacity=".63">${paths}</g>
   </svg>`
-  const list='<div class="tag">My map</div><h2>Places I’ve been</h2><div class="tasks">'+rows.join('')+'</div>'
+  const list='<div class="tag">My map of Mirella</div><h2>Places I’ve been</h2><div class="tasks">'+rows.join('')+'</div>'
   const tip=visited.length===1?'I’ll draw the next place when I get there.':'Click a place or press its number to go there.'
   return {list,map:'<div class="villageMap">'+coast+pins.join('')+'</div><p class="desc">'+tip+'</p>'}
 }
@@ -1212,7 +1212,7 @@ function notebook(tab='notes'){
   const choices=items.filter(item=>item.startsWith('<button')).length
   const tip=choices>1?'Choose a note to follow it.':''
   let page='<div class="tag">31 August &nbsp; / &nbsp; '+(s.area==='night'?'Across the water':s.supper?'Supper time':'Late afternoon')+'</div><h2>Today’s notes</h2><div class="tasks log">'+items.join('')+'</div><p class="desc">'+tip+'</p>'
-  const margin=s.supper?(s.tune?'Lina can play my tune backwards. Show-off.':s.lemon?'I’m going to ask Lina to teach me to sew a lemon.':s.apron?'I hope Rosa likes the apron I’m going to make her.':'Three forks. I counted twice.'):s.met?'Forty years here. A few minutes for Lina.':s.sighted?'It’s night on the other side of the bay.':s.answered?'Three taps, then three flashes.':s.beacon?'Why can I see two lighthouses from the roof?':s.trail?'The cat got up there without turning a single crank.':s.walkedShadow?'I walked on a shadow. Me. In my ordinary shoes.':s.cafe?'The lion in the piazza knows a song.':'Forty years is a very long time between dinners.'
+  const margin=s.supper?(s.tune?'Lina can play my tune backwards. Show-off.':s.lemon?'I’m going to ask Lina to teach me to sew a lemon.':s.apron?'I hope Rosa likes the apron I’m going to make her.':'Three forks. I counted twice.'):s.met?'Forty years here. A few minutes for Lina.':s.sighted?'It’s night on the far side of Mirella Bay.':s.answered?'Three taps, then three flashes.':s.beacon?'Why can I see two lighthouses from the roof?':s.trail?'The cat got up there without turning a single crank.':s.walkedShadow?'I walked on a shadow. Me. In my ordinary shoes.':s.cafe?'The lion in the piazza knows a song.':'Forty years is a very long time between dinners.'
   let right=''
   if(tab==='notes'){
     const entry=goal==='free'?null:goal
@@ -1262,7 +1262,7 @@ function openLoggia(){
 }
 function settings(){
   const slider=(k,label)=>'<label class="setting">'+label+'<input type="range" id="'+k+'" min="0" max="1" step=".01" value="'+Sound.mix[k]+'"></label>'
-  panel('settings','<div class="veil"><article class="paper menuPage pause">'+closeButton+'<h2>Three Taps Across the Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and E to turn.':'← → Walk')+' &nbsp; <kbd>F</kbd> Interact<br>'+(town?'<kbd>P</kbd> Places &nbsp; ':'')+'<kbd>J</kbd> Notebook and clues &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions excursions">'+button('loggia','The Lemon Loggia','small')+button('lookout','The lookout','small')+'</div><div class="actions">'+button('close','Resume')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
+  panel('settings','<div class="veil"><article class="paper menuPage pause">'+closeButton+'<h2>Three Taps Across Mirella Bay</h2>'+slider('music','Music')+slider('effects','Village sounds')+'<div class="actions">'+button('mute',Sound.muted()?'Turn sound on':'Mute sound','small')+(document.fullscreenEnabled?button('fullscreen',document.fullscreenElement?'Exit full screen':'Full screen','small'):'')+'</div><div class="controls">Click a spot to walk over and interact.<br>'+(town?'WASD or arrows to walk. Drag or use Q and E to turn.':'← → Walk')+' &nbsp; <kbd>F</kbd> Interact<br>'+(town?'<kbd>P</kbd> Places &nbsp; ':'')+'<kbd>J</kbd> Notebook and clues &nbsp; <kbd>Esc</kbd> Back<br>Hold <kbd>Shift</kbd> to reveal things you can explore.</div><div class="actions excursions">'+button('loggia','The Lemon Loggia','small')+button('lookout','The lookout','small')+'</div><div class="actions">'+button('close','Resume')+button('new','Start again','secondary')+'</div><p class="controls">'+(storeOK?'Progress saves on this device.':'Progress isn’t saving here. Check browser storage and other game tabs.')+(audioOK?'':' Open the standalone edition for audio.')+'</p></article></div>',{close:world,loggia:openLoggia,lookout:()=>funicular(false,true),new:()=>restart(settings),mute:()=>{Sound.mute();settings()},fullscreen:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{} settings()}})
   for(const k of ['music','effects'])$(k).oninput=e=>Sound.volume(k,Number(e.target.value))
 }
 function restart(cancel){
@@ -1418,7 +1418,7 @@ function radio(){
   const station=(id,number,title,enabled=true)=>button(id,'<span>'+number+'</span> '+title,'pill',enabled?'':'disabled')
   const stations=station('one','I','Three Taps')+station('two','II','Across the water')+
     station('three','III',s.concert?'The bandstand':'Off air until the concert',s.concert)
-  panel('radio','<div class="veil"><div class="paper menuPage radio">'+closeButton+'<div class="tag">Radio Marina</div><h2>The old radio</h2><p>The tuning dial has three little pencil marks.</p><div class="stations">'+stations+'</div>'+button('off','Switch off','small')+'</div></div>',{close:world,one:()=>choose('terrace'),two:()=>choose('echo'),three:()=>choose('concert'),off:()=>choose(null)})
+  panel('radio','<div class="veil"><div class="paper menuPage radio">'+closeButton+'<div class="tag">Radio Mirella</div><h2>The old radio</h2><p>The tuning dial has three little pencil marks.</p><div class="stations">'+stations+'</div>'+button('off','Switch off','small')+'</div></div>',{close:world,one:()=>choose('terrace'),two:()=>choose('echo'),three:()=>choose('concert'),off:()=>choose(null)})
 }
 let inks=null
 function screens(){

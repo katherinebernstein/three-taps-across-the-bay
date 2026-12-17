@@ -1,4 +1,6 @@
-# Three Taps Across the Bay
+# Three Taps Across Mirella Bay
+
+It’s the last day of summer in Mirella. On her terrace above Mirella Bay, Aunt Rosa has set a table for two.
 
 [Play the game](https://katherinebernstein.github.io/three-taps-across-the-bay/) in a desktop browser.
 

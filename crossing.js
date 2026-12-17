@@ -134,7 +134,7 @@ function stationSpots(add,exit,goal){
   add('stationClock','The station clock',night?203:1467,197,night?291:1374,clockwork,{w:164,h:206,primary:goal==='clocks'})
   add('bell','Ring the bell',night?1080:588,408,night?970:531,()=>{
     Sound.note(night?2:0,.02,.62);Sound.note(night?0:2,V.synced(s)?.04:.86,.35)
-    ping(V.synced(s)?'This time, both bells ring together.':'A second bell rings across the bay.')
+    ping(V.synced(s)?'This time, both bells ring together.':'A second bell rings across Mirella Bay.')
   },{w:134,h:160})
   add('chart','The chart table',night?757:922,568,night?721:818,()=>{
     if(!ready){chart();return}
