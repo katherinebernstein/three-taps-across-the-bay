@@ -19,7 +19,7 @@ function rosaAcross(){
       'Lina sent you her half of the ticket. She thinks you’ve been gone fifteen minutes.',
       ['Aunt Rosa','Did she ask about me?'],
       'She asked if you still laugh before you get to the end of a joke.',
-      ['Aunt Rosa','Oh, the octopus buying gloves! I never get past the third pair.'],
+      ['Aunt Rosa','Lina used to pat me on the back and finish the joke for me.'],
       'Where did you keep your half all those years?',
       ['Aunt Rosa','In my apron. Wore through six pockets.']
     ],joinTicket)
@@ -36,7 +36,7 @@ function rosaAcross(){
     loggia:!town?'Have a look under the cat’s paw in the kitchen.':s.patio?.won?'What’s that cat got now? Last week she came in with somebody’s sock.':'Through the kitchen, love. Stand on the lemon tile and turn until you see one whole sun.',
     shade:!town?'Look under the carriage in the piazza.': 'That blue awning in the piazza. You’ll need moonlight to get there. Take our ticket with you.',
     supper:s.placed?'Come sit by me. If she plays first, we’ll play it back.':'Leave Lina’s spoon on her plate. She’s very particular about which side of the table she gets.',
-    free:'I got all the way to the fourth pair of gloves before I started laughing.'
+    free:'I got halfway through a joke at supper. Guess who told the rest?'
   }
   say('Aunt Rosa',[lines[goal]])
 }
