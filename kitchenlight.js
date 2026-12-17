@@ -452,7 +452,9 @@ function paperGirl(x,y,span,index,real,kick,shoe){
       line(dir*60,0,dir*66,0,fill,13)
       local(dir*16,52,1,()=>{
         line(0,0,5*dir,42,fill,12)
-        if(dir>0||shoe||index!==2)line(5*dir,42,17*dir,42,fill,14)
+        const leftShoe=index===2&&dir<0
+        if(real)local(5*dir,42,1,()=>S.paperFoot(c,dir,!leftShoe||shoe,leftShoe&&shoe))
+        else line(5*dir,42,17*dir,42,fill,leftShoe&&!shoe?10:14)
       },dir<0?kick*1.18:0)
     }
     if(real){

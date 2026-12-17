@@ -6,7 +6,7 @@ const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
 const mix=(a,b,v)=>a+(b-a)*v
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 let c,pose,begin,walk,dragX,dragY,liftedAt
-const shutterLine=['Nina','The bar’s caught behind the shutter.']
+const shutterLine=2004
 function shape(d,fill,stroke,w=1){
   const path=typeof d==='string'?new Path2D(d):d
   if(fill){c.fillStyle=fill;c.fill(path)}

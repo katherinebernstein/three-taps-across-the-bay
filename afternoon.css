@@ -506,6 +506,7 @@ button.memory:hover img{transform:rotate(1deg)}
 #layer .bookPage{background:linear-gradient(112deg,#0a1c28f5,#192c35ed 62%,#1d1d28f5);padding:4cqw 6cqw;justify-content:center;gap:1.9cqw}
 #layer .bookPage h2{font:italic 2.85cqw Georgia;margin:0;max-width:80cqw;color:#ffe4ae;text-wrap:balance}
 #layer .reading{overflow:auto;max-height:27cqw;padding:0 2cqw;white-space:pre-line;width:min(66cqw,100%);font:1.55cqw/1.45 Georgia;text-align:left;scrollbar-color:#ac987c transparent}
+#layer .scrollHint{font:italic 1.18cqw Georgia;color:#ffdc99;margin:.65cqw 0}
 .reading p{margin:.9cqw 0}
 .reading .clue,.reading b{color:#ffdc99}
 .volumes label{display:flex;justify-content:space-between;align-items:center;margin:1cqw 4cqw}

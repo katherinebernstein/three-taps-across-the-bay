@@ -167,7 +167,7 @@ function cloth(g,where){
   if(where==='hand')g.note(1649)
   if(where==='high')g.note(1650)
   if(where==='hand'&&p.place==='laundry'&&!p.early&&!g.s.hatch){
-    p.early=true;g.say([['Nina','Oh. Where did that shadow go?']])
+    p.early=true;g.say([2002])
   }
 }
 function ironSteps(g,down){
@@ -729,7 +729,7 @@ function storeActions(g){
       ...(!p.ladder?[['f',p.door?1198:1197,()=>{
         if(p.high&&!p.door){
           g.sound.spot(15.31,.13,.42,.64)
-          g.say([['Nina','The rope’s pulled tight across the latch.']])
+          g.say([2003])
           return
         }
         p.door=!p.door;g.sound.spot(15.31,.24,.55);check(g)

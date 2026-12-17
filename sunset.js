@@ -56,11 +56,7 @@ function go(name){
   modal=overlay=null
   const s=g.s
   $('toast').className=''
-  if(name==='yard'&&!s.festivalSave&&!s.returnVisit){
-    const earlier=structuredClone(s)
-    Object.assign(earlier,{scene:'station',below:false,inside:false,returnVisit:true})
-    s.festivalSave=earlier
-  }
+  if(name==='yard'&&s.scene==='station')Sunset.visits.cross(s)
   g.from=s.scene
   scene?.leave?.(g)
   scene=scenes[name];s.scene=name
@@ -107,7 +103,7 @@ function refresh(){
     if(m.story&&!m.options){
       const b=node('button','speech')
       if(m.name)b.append(node('strong','',m.name))
-      b.append(node('span','',m.title),node('small','','F   ›'))
+      b.append(node('span','',m.title),node('small','',scene.inspection?.(g)?'Esc   ·   F   ›':'F   ›'))
       b.onclick=()=>act(m.list[0][2]);layer.append(b)
     }else{
       const wrap=node('div',m.style||'decide')
@@ -115,13 +111,16 @@ function refresh(){
       if(m.title)wrap.append(node('h2','',m.title))
       if(m.body){const body=node('section','reading');body.tabIndex=0;body.append(m.body);wrap.append(body)}
       controls(wrap,m.list,'options');layer.append(wrap)
+      const page=wrap.querySelector('.reading')
+      if(page&&page.scrollHeight>page.clientHeight+1)
+        page.after(node('small','scrollHint','Scroll or use Page Up / Page Down'))
       select(m.selection||0)
     }
   }else if(overlay){
     actions=overlay.actions(g);controls(layer,actions)
   }else if(playing){
     actions=scene.actions?.(g)||[]
-    if(actions.length===1&&actions[0][0]==='esc')actions=[['f',actions[0][1],actions[0][2]]]
+    if(actions.length===1&&actions[0][0]==='esc'&&!scene.inspection?.(g))actions=[['f',actions[0][1],actions[0][2]]]
     if(actions.length)controls(layer,actions)
     scene.refresh?.(g)
   }else actions=[]
@@ -131,11 +130,13 @@ function stopVoice(){
   voice=null
 }
 function speak(entry){
-  const file=Sunset.recordings?.[entry]
+  const file=Sunset.recording(entry)
   if(!file||Sound.muted()||!g.s.voices)return
-  voice=audio(file)
-  voice.volume=g.s.voices
-  voice.play().catch(()=>{})
+  const clip=voice=audio(file)
+  clip.volume=g.s.voices
+  const release=()=>{if(voice===clip)voice=null}
+  clip.onended=clip.onerror=release
+  clip.play().catch(release)
 }
 function say(list,done){
   keys.clear()
@@ -163,7 +164,8 @@ function say(list,done){
 function choose(question,choices){
   keys.clear()
   const [speaker,title]=unpack(question)
-  modal={story:true,options:true,name:speaker,title:title==='…'?'':title,list:choices.map(([label,fn],i)=>[String(i+1),label,()=>{modal=null;fn()}])}
+  speak(question)
+  modal={story:true,options:true,name:speaker,title:title==='…'?'':title,list:choices.map(([label,fn],i)=>[String(i+1),label,()=>{stopVoice();modal=null;fn()}])}
   refresh()
 }
 function panel(title,list,back=resume,body=null,style='bookPage'){
@@ -171,10 +173,14 @@ function panel(title,list,back=resume,body=null,style='bookPage'){
   modal={title:line(title),options:true,list,back,body,style}
   refresh()
 }
-function resume(){modal=null;refresh()}
+function resume(){
+  if(!playing)return title()
+  modal=null;refresh()
+}
 function pause(){
   const list=[['f','Resume',resume],['j','Notebook',journal],...(g.s.started?[['p','Places',places]]:[]),['s','Settings',settings]]
   if(!overlay&&scene.recovery)list.push(...scene.recovery(g))
+  if(g.s.finishedStory)list.push(['e',1872,returnEnding])
   list.push(['t','Return to title',()=>{save();title()}])
   panel('Until the Sun Sets Twice',list)
 }
@@ -195,32 +201,42 @@ function journal(){
   const s=g.s,body=node('div')
   for(const n of s.notes.slice().reverse())body.append(node('p','',line(n)))
   const list=[]
-  if(s.passage&&!s.below){
+  if(!s.finished&&s.passage&&!s.below){
     for(const [id,completed,task,print] of [['band',s.concert,482,811],['train',s.train,483,816],['cinema',s.cinema,484,820]]){
       if(!s.traced.includes(id))body.prepend(node('p','clue',completed?'Trace · '+line(print):line(task)))
     }
   }
   if(s.hint&&lines[s.hint]){
-    const h=s.hints[s.hint]||0
-    if(h)body.prepend(node('p','clue',line(s.hint+h-1)))
-    if(['Clue','Solution'].includes(lines[s.hint+h]?.[0]))list.push(['f',h===0?'Give me a clue':lines[s.hint+h][0]==='Solution'?'Tell me how':'Another clue',()=>{s.hints[s.hint]=h+1;journal()}])
+    const h=s.hints[s.hint]||0,n=s.hint+h-1
+    const more=()=>{s.hints[s.hint]=h+1;journal()}
+    if(h){
+      let text=line(n)
+      if(s.hint===1797)text=text.slice(text.indexOf('. ')+2)
+      if(n===1806)text=line(1805)+' '+line(1810)
+      body.prepend(node('p','clue',text))
+    }
+    if(n===1805&&h)list.push(['f',1806,more])
+    else if(!h||lines[n]?.[0]!=='Solution'&&n!==1806){
+      const type=lines[n+1]?.[0]
+      if(type==='Clue'||type==='Solution')list.push(['f',type==='Solution'?'Tell me how':h?'Another clue':'Give me a clue',more])
+    }
   }
-  if(s.started)list.push(['p','Places',places])
+  if(s.started&&!s.finished)list.push(['p','Places',places])
   list.push(['i','Prints',prints],['h','Things I’ve heard',heard],['esc','Close notebook',resume])
   panel(line(s.goal)||'Nina Bellini',list,resume,body)
   modal.shortcut='j'
 }
 function heard(){
   const body=node('div'),list=[]
-  if(g.s.radioHeard&&!broadcast)list.push(['1',98,()=>panel(96,[['esc','Back',heard]],heard,[84,85,80,81,82].map(line).join('\n\n'))],['2',99,()=>{resume();radio(null)}])
-  if(g.s.bulletin&&!broadcast)list.push(['3',987,()=>{resume();radio(null,'evening')}])
+  if(playing&&g.s.radioHeard&&!broadcast)list.push(['1',98,()=>panel(96,[['esc','Back',heard]],heard,[84,85,80,81,82].map(line).join('\n\n'))],['2',99,()=>{resume();radio(null)}])
+  if(playing&&g.s.bulletin&&!broadcast)list.push(['3',987,()=>{resume();radio(null,'evening')}])
   for(const [who,words] of g.s.heard.slice().reverse()){const p=node('p');p.append(node('b','',who+'  '),words);body.append(p)}
   panel('Things I’ve heard',[...list,['esc','Back',journal]],journal,body)
 }
 function prints(){
   const s=g.s, list=[]
   if(s.traced.length>1&&!s.aligned)list.push(['f',828,()=>{resume();Sunset.align(g)}])
-  if(s.traced.length)list.push(['v','View my drawings',()=>{resume();Sunset.drawing(g)}])
+  if(s.traced.length&&playing)list.push(['v','View my drawings',()=>{resume();Sunset.drawing(g)}])
   if(s.photo)list.push(['1',1594,()=>panel(1594,[['esc','Back',prints]],prints,line(46))])
   if(s.notes.includes(1602))list.push(['2',1601,()=>panel(1601,[['esc','Back',prints]],prints,line(331))])
   if(s.notes.includes(1614))list.push(['3',1614,()=>panel(1614,[['esc','Back',prints]],prints,line(542))])
@@ -245,9 +261,22 @@ function radio(done,name='radio'){
 function listen(){
   if(voice)voice.volume=Sound.muted()?0:g.s.voices
   if(!broadcast)return
-  const {clip,done,start}=broadcast
+  const {clip,done}=broadcast
+  if(voice||modal){
+    if(broadcast.hold==null){
+      broadcast.hold=g.t
+      clip.pause()
+    }
+    captions.hidden=true
+    return
+  }
+  if(broadcast.hold!=null){
+    broadcast.start+=g.t-broadcast.hold
+    delete broadcast.hold
+    clip.play().catch(()=>{})
+  }
   clip.volume=Sound.muted()?0:g.s.voices*(scene===scenes.bedroom?.25:1)
-  const t=clip.paused?g.t-start:clip.currentTime
+  const t=clip.paused?g.t-broadcast.start:clip.currentTime
   const evening=broadcast.name==='evening'
   const n=evening?(t<1.45?979:t<9?985:t<14.5?981:t<22.7?982:984):t<2?77:t<4?84:t<9?85:t<16.3?80:t<25?81:82
   captions.hidden=!!modal||(n===77||n===979?!g.s.captions:!g.s.subtitles&&!Sound.muted())
@@ -260,11 +289,44 @@ function start(s){
   revision=s.revision??read()?.revision??0;go(s.scene)
 }
 function confirmStart(back){panel(1880,[['esc','Keep playing',back],['1','Start again',()=>start(fresh())]],back)}
+function finish(){
+  const s=g.s
+  if(s.finishedStory)return returnEnding()
+  s.finished=true
+  s.goal=s.hint=null
+  save()
+  title()
+}
+function festivalVisit(){
+  start(Sunset.visits.revisit(g.s))
+}
+function returnEnding(){
+  if(!g.s.finishedStory)return
+  g.s=Sunset.visits.ending(g.s)
+  modal=overlay=null
+  save()
+  title()
+}
+function credits(){
+  panel('Until the Sun Sets Twice',[['esc','Back to the title',title]],title,
+    'Mirella, on the night of the Second Sunset\n\n'+
+    'Nina Bellini, her mother Lina and her nonna Rosa\nWith Pip, Nico and the people of Mirella\n\n'+
+    'Music from the village\nThree Taps · Rooftops · The Bandstand · Nocturne · Duet\n\n'+
+    'Original illustrations made with OpenAI image generation. Synthetic voices recorded locally with Qwen3-TTS.\n\n'+
+    'Thank you for playing.')
+}
 function title(){
   scene?.leave?.(g);scene=null;playing=false;overlay=null;music(null)
   $('town').hidden=true;$('hotspots').replaceChildren();$('game').classList.remove('roaming')
   broadcast?.clip.pause();broadcast=null;captions.hidden=true;stopVoice()
   const s=read()
+  if(s?.finished){
+    g.s=s
+    const choices=[['j','Nina’s notebook',journal],...(s.festivalSave?[['f','Back to the festival',festivalVisit]]:[]),
+      ['c','Credits',credits],['n','Start again',()=>confirmStart(title)]]
+    panel(1559,choices,null,null,'opening')
+    return
+  }
   const list=s?[['f','Continue',()=>start(read()||fresh())],['n','Start again',()=>confirmStart(title)]]:[['f','Begin',()=>read()?title():start(fresh())]]
   panel(1878,[...list,['m',Sound.muted()?'Turn sound on':'Mute sound',()=>{Sound.mute();title()}]],null,null,'opening')
 }
@@ -287,12 +349,20 @@ function key(e){
   e.preventDefault()
   if(e.repeat)return
   keys.add(k)
+  if(k==='esc'&&modal?.story&&!modal.options&&!overlay&&scene.inspection?.(g)){
+    const exit=scene.actions(g).find(([key])=>key==='esc')
+    if(exit){stopVoice();modal=null;g.current=null;act(exit[2]);return}
+  }
   if(modal?.shortcut===k){act(modal.back);return}
   if(modal?.options&&k.startsWith('arrow')){modal.explicit=true;select((modal.selection||0)+(['arrowleft','arrowup'].includes(k)?-1:1));return}
   if(modal?.options&&k==='esc'&&modal.back){act(modal.back);return}
+  const direct=actions.find(a=>a[0]===k)
+  if(direct){act(direct[2]);return}
   if(modal?.options&&['f','enter',' '].includes(k)){if(modal.story&&!modal.explicit){ping(1889);return}act(actions[modal.selection||0][2]);return}
-  const a=actions.find(a=>a[0]===k)||(['enter',' '].includes(k)&&actions.find(a=>a[0]==='f'))
-  if(a){act(a[2]);return}
+  if(['f','enter',' '].includes(k)){
+    const primary=actions.find(a=>a[0]==='f')||(!modal&&scene?.inspection?.(g)&&actions.find(a=>a[0]==='esc'))
+    if(primary){act(primary[2]);return}
+  }
   if(k==='m'){Sound.mute();ping(Sound.muted()?'Sound off':'Sound on');return}
   if(modal||!playing)return
   if(!overlay&&scene.key?.(g,k)){refresh();save();return}
@@ -308,7 +378,7 @@ const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say
   get busy(){return !!(modal||overlay)},get overlay(){return overlay},
   show(o){keys.clear();overlay=o;refresh()},close(){overlay=null;refresh()},
   trace:id=>Sunset.trace(g,id),mainGoal:()=>Sunset.mainGoal(g),
-  panel,resume,title
+  panel,resume,title,finish
 }
 $('menu').onclick=pause;$('journal').onclick=journal;$('places').onclick=places
 addEventListener('keydown',key)

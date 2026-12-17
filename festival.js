@@ -1,6 +1,25 @@
 ;(()=>{
 'use strict'
 const {scenes}=window.Sunset
+
+// The two notebooks stay independent across crossings, while the player's settings travel with them.
+function preferences({subtitles,captions,voices,large,reduced}){
+  return {subtitles,captions,voices,large,reduced}
+}
+window.Sunset.visits={
+  cross(s){
+    if(s.festivalSave)return
+    const {finishedStory,...visit}=s
+    s.festivalSave=structuredClone({...visit,below:false,inside:false})
+  },
+  revisit(s){
+    const {festivalSave,...finishedStory}=structuredClone(s)
+    return {...festivalSave,...preferences(s),revision:s.revision,finishedStory}
+  },
+  ending({finishedStory,festivalSave,...visit}){
+    return {...finishedStory,...preferences(visit),festivalSave:festivalSave||visit}
+  }
+}
 const ink='#233554',sky='#88effa',gold='#f7bd47',cream='#fff1c0',red='#b83425'
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t
 const ease=v=>clamp(v)**2*(3-2*clamp(v))
@@ -129,7 +148,7 @@ function railActions(g){
         ['3',629,()=>look(g,631)],exit]
     case 'steps':return p.at===0?[['f',635,()=>place('board')],['esc','Back down the steps',street]]:
       [['1',632,()=>ride(g,0)],['2',645,()=>{bell(g,2);look(g,631)}],['esc','Back down the steps',street]]
-    case 'board':return [['1',632,()=>{bell(g);g.say([['Lidia','You’ve called the car, Nina. You’re already on it!']])}],['2',645,()=>{
+    case 'board':return [['1',632,()=>{bell(g);g.say([2006])}],['2',645,()=>{
       ride(g,1);place('stop');g.goal(628,1714);g.note(1608)
       if(!p.greeted)g.say([646,647,649],()=>{p.greeted=true})
     }],['esc','Back to the steps',()=>place('steps')]]
@@ -342,7 +361,7 @@ function cinemaActions(g){
   const exit=['esc',766,()=>{
     if(!p.ladderTalk&&s.train&&s.cinema){
       p.ladderTalk=true
-      g.say([s.procession?['Lidia',g.line(866).replace(' before dusk','')]:866,867],()=>go(g))
+      g.say([s.procession?2013:866,867],()=>go(g))
     }else go(g)
   }]
   const booth=()=>{move('booth');if(!s.cinema)g.goal(790)}
@@ -354,7 +373,7 @@ function cinemaActions(g){
     case 'showing':return []
     case 'gate':return [['f',744,()=>g.say([745],()=>{
       p.open=g.t
-      g.say([747,s.procession?['Tullia',g.line(749).replace('dusk is in two hours','it’s nearly dusk')]:749,750,751],()=>{
+      g.say([747,s.procession?2012:749,750,751],()=>{
         move('seats');g.note(1610);g.goal(757,1718)
       })
     })],['1',742,()=>look(g,743)],exit]
@@ -558,7 +577,7 @@ scenes.lookout={
       ['esc','Back to the arch',back]]
     return [
       s.unbolted?['f','Approach Nonna',()=>go(g,'station')]:['f',727,()=>{g.note(1617);g.say([728,729])}],
-      ['1',716,()=>{p.pos='viewer';g.note(1616);look(g,s.procession?['Nina','That light just flashed three times. The other tower’s dark.']:721)}],
+      ['1',716,()=>{p.pos='viewer';g.note(1616);look(g,s.procession?2005:721)}],
       ['2',723,()=>look(g,725)],
       ...(p.visits>1?[['3',731,()=>{p.pip=g.t;g.sound.purr();look(g,733)}]]:[]),
       ['esc','Leave the lookout',()=>p.pos='walk']

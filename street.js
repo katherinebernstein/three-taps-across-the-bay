@@ -131,7 +131,7 @@ function garden(g){
   if(p.detail==='swing')return [['w','Swing',()=>p.swing=g.t],back(g,'Hop off')]
   if(p.detail==='bench')return [['f',332,()=>{p.detail='photo';g.say([331])}],back(g)]
   if(p.detail==='photo')return [['f',333,()=>{g.note(1602);p.detail=''}],back(g)]
-  if(p.detail==='lens')return [['arrowleft','Look left',()=>p.lens=clamp(p.lens-1,0,2)],['arrowright','Look right',()=>p.lens=clamp(p.lens+1,0,2)],['f','Lower the telescope',()=>{p.detail='';if(p.lens===0&&!s.notes.includes(1604)){g.note(1604);g.say([342])}}]]
+  if(p.detail==='lens')return [['arrowleft','Look left',()=>p.lens=clamp(p.lens-1,0,2)],['arrowright','Look right',()=>p.lens=clamp(p.lens+1,0,2)],['esc','Lower the telescope',()=>{p.detail='';if(p.lens===0&&!s.notes.includes(1604)){g.note(1604);g.say([342])}}]]
   if(p.detail==='explore')return [opt(g,'f',328,'bench'),opt(g,'1',324,'swing'),opt(g,'2',335,'lens'),...(!s.below||s.kite?[go(g,'3',350,'windmill')]:[]),back(g)]
   const down=go(g,'1',s.greeted?'Down to the terrace':323,'home')
   const route=s.festival?['2',s.gate?322:321,()=>{if(s.gate)g.go('piazza');else{s.gate=true;g.sound.note(4)}}]:go(g,'2',315,'wall')
@@ -278,7 +278,7 @@ function drawWorld(g,id){
       g.crop('doorway',0,0,890,1012,1232,-7,641,749)
       g.crop('supper',s.spread?986:380,155,565,554,795,411,449,421)
     }else g.cover(bg)
-    const h=hero;g.nina(836+((h.x-({home:0,wall:17,garden:14,piazza:27})[id])*71)%685,id==='garden'?720:773,302,Math.sin(h.heading)>=0?1:-1,h.walking)
+    const h=hero;g.nina(836+((h.x-({home:0,wall:17,garden:14,piazza:27})[id])*71)%685,id==='garden'?720:id==='piazza'||id==='wall'?865:773,302,Math.sin(h.heading)>=0?1:-1,h.walking)
   }
   markers=[]
   for(const item of g.busy?[]:focusPoints(g).filter(Boolean)){
@@ -311,6 +311,7 @@ function drawWorld(g,id){
 }
 for(const [id,choices] of Object.entries({home,wall,garden,piazza})){
   scenes[id]={title:names[id],walk:true,enter:g=>enterWorld(g,id),draw:g=>drawWorld(g,id),
+    inspection:g=>['rail','water','photo','wave','bench','lens'].includes(g.p.detail),
     actions(g){if(g.p.detail==='stay')return [['f',458,()=>ada(g)],back(g)];return choices(g)},
     drag(g,dx){
       if(g.p.detail==='lens'){g.p.lens=clamp(g.p.lens+Math.sign(-dx),0,2);return}

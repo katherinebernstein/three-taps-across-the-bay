@@ -1,5 +1,5 @@
 'use strict'
-window.Sunset = {act:2,scenes:{},lines:{
+window.Sunset = {act:3,scenes:{},lines:{
  "20": [
   "Caption",
   "[Gulls outside. Dishes clink in the kitchen below.]"
@@ -30,7 +30,7 @@ window.Sunset = {act:2,scenes:{},lines:{
  ],
  "30": [
   "Nina",
-  "They’re painting the festival sun right on the raft. I’d have fallen in by now."
+  "Oh, they’re painting the festival sun! I want to do one of the curls."
  ],
  "33": [
   "Rosa",
@@ -2996,6 +2996,854 @@ window.Sunset = {act:2,scenes:{},lines:{
   "Nina",
   "Ow!"
  ],
+ "1211": [
+  "Nina",
+  "Give me that hand."
+ ],
+ "1213": [
+  "Nina",
+  "You’re real. I wanted to see if you actually had all your fingers."
+ ],
+ "1214": [
+  "Nico",
+  "Course I’m real! I’m Nico. You’re Nina. Took you long enough to get over here."
+ ],
+ "1215": [
+  "Nina",
+  "You could’ve put an address on one of those drawings."
+ ],
+ "1216": [
+  "Nico",
+  "I tried! Look how it came out."
+ ],
+ "1218": [
+  "Writing",
+  "ROSA’S KITCHEN. LOOK DOWN."
+ ],
+ "1219": [
+  "Prompt",
+  "Read the writing in the mirror"
+ ],
+ "1220": [
+  "Nina",
+  "You live here?"
+ ],
+ "1221": [
+  "Nico",
+  "Over the print shop. If you look up at your bakery and count seven windows, the seventh’s our kitchen."
+ ],
+ "1223": [
+  "Nico",
+  "She’s been signaling me every five minutes asking if I’ve found you yet."
+ ],
+ "1224": [
+  "Nina",
+  "You know my mamma?"
+ ],
+ "1225": [
+  "Nico",
+  "She taught me the towel trick. Every summer we’d hang up a sheet and she’d show me what to draw so you’d notice."
+ ],
+ "1226": [
+  "Nico",
+  "Last year I drew you a whole horse. You walked straight through it without even blinking."
+ ],
+ "1227": [
+  "Nina",
+  "I’d have stopped for a horse."
+ ],
+ "1228": [
+  "Nico",
+  "I know. This is the first year you’ve actually seen any of it."
+ ],
+ "1230": [
+  "Prompt",
+  "Look into the far lantern"
+ ],
+ "1231": [
+  "Nina",
+  "Mamma."
+ ],
+ "1233": [
+  "Nico",
+  "She was in the middle of her supper when she saw you."
+ ],
+ "1234": [
+  "Objective",
+  "Find out how Mamma reached the kitchen"
+ ],
+ "1235": [
+  "Prompt",
+  "Go to the signal mirror"
+ ],
+ "1239": [
+  "Prompt",
+  "Tilt the signal mirror"
+ ],
+ "1240": [
+  "Controls",
+  "← Toward the kitchen     → Toward the harbor     F Hold it there"
+ ],
+ "1242": [
+  "Nina",
+  "Oh, I know that spoon. She used to let me lick it."
+ ],
+ "1243": [
+  "Prompt",
+  "Tip the mirror away"
+ ],
+ "1245": [
+  "Nina",
+  "All that way. She could reach the door and she still couldn’t come in."
+ ],
+ "1246": [
+  "Nico",
+  "I can get my face onto your bakery wall from here. I can smell the bread, too. Drives me crazy."
+ ],
+ "1248": [
+  "Prompt",
+  "Share a slice with Nico"
+ ],
+ "1250": [
+  "Nico",
+  "Is it always this good?"
+ ],
+ "1251": [
+  "Nina",
+  "No. Sometimes it’s hot."
+ ],
+ "1253": [
+  "Prompt",
+  "Ask about the blue tail"
+ ],
+ "1254": [
+  "Nina",
+  "Was it you who sewed the stars on my kite?"
+ ],
+ "1255": [
+  "Nico",
+  "I did one. She made me pick it out. Said it had too many points."
+ ],
+ "1256": [
+  "Nina",
+  "She did a whole leaf wrong once and nobody was allowed to touch it."
+ ],
+ "1259": [
+  "Prompt",
+  "Follow the rods down to the seawall"
+ ],
+ "1260": [
+  "Objective",
+  "Find a road from this tower to hers"
+ ],
+ "1264": [
+  "Prompt",
+  "Look through the brass sight"
+ ],
+ "1265": [
+  "Prompt",
+  "Move the near mirror"
+ ],
+ "1266": [
+  "Prompt",
+  "Move the far mirror"
+ ],
+ "1267": [
+  "Controls",
+  "← Along the track     → Back along the track     F Lock the mirror"
+ ],
+ "1269": [
+  "Prompt",
+  "Send the wooden gull"
+ ],
+ "1271": [
+  "Nina",
+  "It’s holding!"
+ ],
+ "1273": [
+  "Caption",
+  "[A little wooden clatter in the net.]"
+ ],
+ "1274": [
+  "Nina",
+  "That’s what Nonna meant."
+ ],
+ "1275": [
+  "Nico",
+  "I can hold the little one still."
+ ],
+ "1276": [
+  "Nina",
+  "Can you hold the big one?"
+ ],
+ "1278": [
+  "Prompt",
+  "Wind the gull back"
+ ],
+ "1281": [
+  "Nina",
+  "I promised. No shadows over water."
+ ],
+ "1283": [
+  "Prompt",
+  "Walk around the table"
+ ],
+ "1285": [
+  "Nina",
+  "There’s a whole harbor round the back of this thing."
+ ],
+ "1288": [
+  "Prompt",
+  "Take the left wing"
+ ],
+ "1289": [
+  "Prompt",
+  "Take the right wing"
+ ],
+ "1290": [
+  "Controls",
+  "↑ Fold in     ↓ Lay flat     F Set the hinge"
+ ],
+ "1292": [
+  "Nico",
+  "There’s my dad’s boat. You’ve put it back in the right place."
+ ],
+ "1294": [
+  "Actions",
+  "Start here     Start at the lighthouse"
+ ],
+ "1295": [
+  "Prompt",
+  "Sight along the stone"
+ ],
+ "1297": [
+  "Nina",
+  "It turns the first corner. It can’t get round the other one."
+ ],
+ "1298": [
+  "Nina",
+  "They look lined up through the glass, but they don’t actually meet."
+ ],
+ "1300": [
+  "Caption",
+  "[Two turns of the little wheels. A tap on glass.]"
+ ],
+ "1301": [
+  "Nina",
+  "There you are. You could walk the whole thing in slippers."
+ ],
+ "1303": [
+  "Prompt",
+  "Follow the gull’s route"
+ ],
+ "1305": [
+  "Prompt",
+  "Speak into the tube"
+ ],
+ "1306": [
+  "Nina",
+  "Mamma?"
+ ],
+ "1307": [
+  "Lina",
+  "Nina? Back up a little. That’s my ear on this end."
+ ],
+ "1309": [
+  "Nina",
+  "I’d forgotten your laugh."
+ ],
+ "1313": [
+  "Lina",
+  "Look at you. You’ve got my front tooth."
+ ],
+ "1314": [
+  "Nina",
+  "It came in like that."
+ ],
+ "1315": [
+  "Lina",
+  "I know. Mine did too."
+ ],
+ "1317": [
+  "Nina",
+  "I went down those steps, didn’t I?"
+ ],
+ "1318": [
+  "Lina",
+  "You were four. You were trying to get your paper boat back."
+ ],
+ "1319": [
+  "Nina",
+  "Is that why you couldn’t come home?"
+ ],
+ "1320": [
+  "Lina",
+  "As soon as I got you into Nonna’s arms, the planks went. I had one foot on the pier’s shadow, and the only solid stone left was over here."
+ ],
+ "1322": [
+  "Lina",
+  "I made it as far as this step. Then the light went out."
+ ],
+ "1323": [
+  "Nina",
+  "Nonna went out in a boat looking for you."
+ ],
+ "1324": [
+  "Lina",
+  "I watched her row right past me. So close I could see the patch on her sleeve. I shouted till I couldn’t make a sound."
+ ],
+ "1326": [
+  "Lina",
+  "Stop that. You were four. You didn’t knock down a whole pier."
+ ],
+ "1327": [
+  "Nina",
+  "But you went out there for me."
+ ],
+ "1328": [
+  "Lina",
+  "Of course I did. Now help me get out of here before the soup goes cold."
+ ],
+ "1330": [
+  "Reply 1",
+  "Who was here with you?"
+ ],
+ "1331": [
+  "Lina",
+  "The keeper and his wife took me in. Half the fishing families on this shore started coming up on Sundays once they smelled my cooking."
+ ],
+ "1332": [
+  "Nina",
+  "Do you make the little stars?"
+ ],
+ "1333": [
+  "Lina",
+  "You remember those?"
+ ],
+ "1334": [
+  "Reply 2",
+  "Did you see me grow up?"
+ ],
+ "1335": [
+  "Lina",
+  "Sometimes I could see the roof. I watched a girl go higher and higher on that old tire. I hoped it was you."
+ ],
+ "1336": [
+  "Nina",
+  "It was me."
+ ],
+ "1339": [
+  "Lina",
+  "Alright. Let’s get you back to your nonna."
+ ],
+ "1340": [
+  "Nina",
+  "Both of us."
+ ],
+ "1344": [
+  "Objective",
+  "Open both boathouse shutters"
+ ],
+ "1345": [
+  "Prompt",
+  "Follow the fish rope"
+ ],
+ "1347": [
+  "Lina",
+  "Can you feel me pulling?"
+ ],
+ "1348": [
+  "Nina",
+  "Let go a second."
+ ],
+ "1350": [
+  "Controls",
+  "1 Nina     2 Lina     ← Back     → Ahead     F Use the wheel"
+ ],
+ "1351": [
+  "Actions",
+  "Turn the fish plank     Turn the key plank"
+ ],
+ "1354": [
+  "Nina",
+  "Mamma, you’ve got both of them."
+ ],
+ "1355": [
+  "Lina",
+  "So I have. Hang on, let me give you one back."
+ ],
+ "1357": [
+  "Lina",
+  "I was going to put my foot on that."
+ ],
+ "1358": [
+  "Nina",
+  "Sorry!"
+ ],
+ "1361": [
+  "Prompt",
+  "Hold Nina’s shutter open"
+ ],
+ "1362": [
+  "Prompt",
+  "Hold Lina’s shutter open"
+ ],
+ "1364": [
+  "Lina",
+  "I want you on my end next time I hang a sheet."
+ ],
+ "1365": [
+  "Nina",
+  "Fine. But I get the end without Nico’s pegs."
+ ],
+ "1366": [
+  "Exit",
+  "Up to the lantern loft"
+ ],
+ "1370": [
+  "Objective",
+  "Get both signals to Nonna"
+ ],
+ "1371": [
+  "Prompt",
+  "Look through the sight"
+ ],
+ "1372": [
+  "Lina",
+  "She’s got the old case. I told her to take that back."
+ ],
+ "1373": [
+  "Nina",
+  "You can tell her yourself in a minute."
+ ],
+ "1374": [
+  "Prompt",
+  "Look down on the boards"
+ ],
+ "1375": [
+  "Diagram",
+  "Front wall     Side wall     Window     Catch"
+ ],
+ "1376": [
+  "Marks",
+  "A     B     C     D     E     F     G"
+ ],
+ "1378": [
+  "Controls",
+  "← → Choose a board     F Take the handle     Esc Step away"
+ ],
+ "1379": [
+  "Controls",
+  "← West     → East     ↑ North     ↓ South     F Let go"
+ ],
+ "1381": [
+  "Prompt",
+  "Trace this board’s shadow"
+ ],
+ "1383": [
+  "Nina",
+  "Nonna’s lost one."
+ ],
+ "1384": [
+  "Lina",
+  "Look where it’s gone. Right there on the wood."
+ ],
+ "1386": [
+  "Prompt",
+  "Try the front path"
+ ],
+ "1387": [
+  "Prompt",
+  "Try the side path"
+ ],
+ "1389": [
+  "Action",
+  "Walk back to the rail"
+ ],
+ "1390": [
+  "Notice",
+  "Both of you need to be at the rail to turn the boards."
+ ],
+ "1395": [
+  "Nina",
+  "I’ve got shadows on top of each other here. I could use one of those over there."
+ ],
+ "1397": [
+  "Nina",
+  "I’m short a piece on the front."
+ ],
+ "1398": [
+  "Lina",
+  "There’s a hole on my side, love."
+ ],
+ "1399": [
+  "Prompt",
+  "Look through the catch"
+ ],
+ "1400": [
+  "Lina",
+  "The little window’s gone dark."
+ ],
+ "1404": [
+  "Prompt",
+  "Set the front catch"
+ ],
+ "1405": [
+  "Prompt",
+  "Set the side catch"
+ ],
+ "1407": [
+  "Caption",
+  "[Two metal clicks. The lamp at the station hums.]"
+ ],
+ "1408": [
+  "Prompt",
+  "Look back at Nonna"
+ ],
+ "1410": [
+  "Nina",
+  "She’s got two red spots on her face."
+ ],
+ "1411": [
+  "Lina",
+  "She presses her cheeks like that when she’s trying not to cry."
+ ],
+ "1412": [
+  "Nina",
+  "She told me it was onions."
+ ],
+ "1413": [
+  "Lina",
+  "She’s still using that one?"
+ ],
+ "1415": [
+  "Nico",
+  "I can see you both from here!"
+ ],
+ "1416": [
+  "Nina",
+  "How much sun’s left?"
+ ],
+ "1418": [
+  "Exit",
+  "Into the last gallery"
+ ],
+ "1422": [
+  "Objective",
+  "Get both of us to the glass"
+ ],
+ "1423": [
+  "Controls",
+  "1 Nina     2 Lina     ← Back     → Ahead     F Use the wheel"
+ ],
+ "1424": [
+  "Actions",
+  "Turn the fish plank     Turn the key plank"
+ ],
+ "1425": [
+  "Actions",
+  "Turn the shell plank     Turn the gull plank"
+ ],
+ "1426": [
+  "Prompt",
+  "Trace a rope"
+ ],
+ "1430": [
+  "Nina",
+  "I’ve got that one over here, Mamma."
+ ],
+ "1431": [
+  "Lina",
+  "It’s here with me. Can you see where the rope goes?"
+ ],
+ "1434": [
+  "Prompt",
+  "Put a hand on the glass"
+ ],
+ "1435": [
+  "Lina",
+  "From the top of the tower at bedtime I could see one little square of light. Your room."
+ ],
+ "1436": [
+  "Nina",
+  "I read under the covers."
+ ],
+ "1437": [
+  "Lina",
+  "I know. The whole bed lit up."
+ ],
+ "1439": [
+  "Prompt",
+  "Look along the two walls"
+ ],
+ "1444": [
+  "Nina",
+  "Mamma?"
+ ],
+ "1446": [
+  "Nina",
+  "I don’t like watching you go the other way."
+ ],
+ "1447": [
+  "Lina",
+  "Can you see my feet?"
+ ],
+ "1448": [
+  "Nina",
+  "Yes."
+ ],
+ "1449": [
+  "Lina",
+  "Watch, then. Count how far I go."
+ ],
+ "1451": [
+  "Nina",
+  "Two."
+ ],
+ "1453": [
+  "Nina",
+  "One."
+ ],
+ "1455": [
+  "Nina",
+  "Two."
+ ],
+ "1457": [
+  "Prompt",
+  "Rest Nina’s hand on the glass"
+ ],
+ "1458": [
+  "Prompt",
+  "Rest Lina’s hand on the glass"
+ ],
+ "1460": [
+  "Caption",
+  "[Two quiet knocks, one on each pane.]"
+ ],
+ "1461": [
+  "Objective",
+  "Bring their hands together"
+ ],
+ "1465": [
+  "Prompt",
+  "Take the brass sleeve"
+ ],
+ "1466": [
+  "Controls",
+  "← → Slide     ↑ ↓ Turn     F Hold the two pictures together"
+ ],
+ "1468": [
+  "Rosa",
+  "There you are."
+ ],
+ "1470": [
+  "Prompt",
+  "Take Mamma’s hand"
+ ],
+ "1472": [
+  "Lina",
+  "Ow."
+ ],
+ "1473": [
+  "Nina",
+  "Sorry."
+ ],
+ "1474": [
+  "Lina",
+  "No, do it again."
+ ],
+ "1476": [
+  "Nina",
+  "Next time, do the horse again."
+ ],
+ "1477": [
+  "Nico",
+  "I can do the cart now. You’ve got to see the cart."
+ ],
+ "1479": [
+  "Caption",
+  "[Wooden pegs click like little hooves.]"
+ ],
+ "1480": [
+  "Prompt",
+  "Walk home together"
+ ],
+ "1482": [
+  "Prompt",
+  "Turn down the lamp"
+ ],
+ "1486": [
+  "Caption",
+  "[A long cheer from the harbor. Boat horns answer.]"
+ ],
+ "1488": [
+  "Lina",
+  "Mamma."
+ ],
+ "1489": [
+  "Rosa",
+  "I had a whole speech."
+ ],
+ "1490": [
+  "Lina",
+  "How long?"
+ ],
+ "1491": [
+  "Rosa",
+  "You’d have missed supper."
+ ],
+ "1493": [
+  "Prompt",
+  "Stay on the step"
+ ],
+ "1495": [
+  "Child",
+  "How did you get a whole woman through there?"
+ ],
+ "1496": [
+  "Nina",
+  "You’ll have to ask her."
+ ],
+ "1497": [
+  "Lina",
+  "I came the long way round."
+ ],
+ "1499": [
+  "Prompt",
+  "Help Nonna up"
+ ],
+ "1501": [
+  "Objective",
+  "Go home for supper"
+ ],
+ "1502": [
+  "Exit",
+  "Walk home with Nonna and Mamma"
+ ],
+ "1504": [
+  "Prompt",
+  "Give Mamma the other slice"
+ ],
+ "1505": [
+  "Lina",
+  "Oh, that smell."
+ ],
+ "1509": [
+  "Caption",
+  "[The band plays the last bars together.]"
+ ],
+ "1510": [
+  "Caption",
+  "[A lone accordion lands on the last note.]"
+ ],
+ "1515": [
+  "Prompt",
+  "Jump the last two"
+ ],
+ "1517": [
+  "Rosa",
+  "I’ve only just had those tiles reset."
+ ],
+ "1519": [
+  "Prompt",
+  "Pull out the third chair"
+ ],
+ "1520": [
+  "Prompt",
+  "Sit down for supper"
+ ],
+ "1523": [
+  "Caption",
+  "[Rosa starts laughing and can’t stop.]"
+ ],
+ "1524": [
+  "Lina",
+  "I haven’t said a word."
+ ],
+ "1525": [
+  "Rosa",
+  "You never do. You just reach."
+ ],
+ "1528": [
+  "Prompt",
+  "Show Mamma the crooked leaf"
+ ],
+ "1529": [
+  "Nina",
+  "Nonna says you made her leave it like that."
+ ],
+ "1530": [
+  "Lina",
+  "You were asleep on my arm. I finished the whole branch left-handed."
+ ],
+ "1532": [
+  "Prompt",
+  "Find the sailor"
+ ],
+ "1534": [
+  "Nina",
+  "I saw that."
+ ],
+ "1535": [
+  "Lina",
+  "You used to fall for it."
+ ],
+ "1537": [
+  "Prompt",
+  "Stay a bit longer"
+ ],
+ "1538": [
+  "Exit",
+  "Up to bed"
+ ],
+ "1542": [
+  "Prompt",
+  "Hang up my scarf"
+ ],
+ "1544": [
+  "Prompt",
+  "Look at the old pencil marks"
+ ],
+ "1546": [
+  "Writing",
+  "Nina, 11. Bare feet. We both checked."
+ ],
+ "1547": [
+  "Prompt",
+  "Get into bed"
+ ],
+ "1549": [
+  "Prompt",
+  "Knock on the floor"
+ ],
+ "1551": [
+  "Caption",
+  "[Three knocks. A heavy box slides across the kitchen floor.]"
+ ],
+ "1553": [
+  "Caption",
+  "[Three knocks from below. The same long pause before the last.]"
+ ],
+ "1555": [
+  "Prompt",
+  "One more"
+ ],
+ "1556": [
+  "Caption",
+  "[One knock. One answer.]"
+ ],
+ "1557": [
+  "Prompt",
+  "Go to sleep"
+ ],
+ "1559": [
+  "Title",
+  "Until the Sun Sets Twice"
+ ],
+ "1560": [
+  "Actions",
+  "Watch the credits     Back to the title"
+ ],
  "1566": [
   "Cover",
   "Nina Bellini"
@@ -3227,6 +4075,54 @@ window.Sunset = {act:2,scenes:{},lines:{
  "1652": [
   "Entry",
   "I opened the little door under the stairs. The light got through and I could still walk back over it."
+ ],
+ "1654": [
+  "Entry",
+  "The hand belongs to Nico. He lives over the print shop in the town underneath. He pinched me with all five pegs."
+ ],
+ "1655": [
+  "Entry",
+  "When I tilted the mirror, Mamma’s spoon was stirring Nonna’s soup. Mamma herself was miles away at the lighthouse."
+ ],
+ "1657": [
+  "Entry",
+  "Nico sewed a star on my kite. Mamma made him pick it out. Too many points."
+ ],
+ "1659": [
+  "Entry",
+  "It held till the raft rocked. I’m glad we sent the wooden bird."
+ ],
+ "1660": [
+  "Entry",
+  "We sent the shadows right round the inside of the seawall. I kept my promise."
+ ],
+ "1662": [
+  "Entry",
+  "Mamma was on the lighthouse step when the light went out seven years ago. She saw Nonna in the boat."
+ ],
+ "1663": [
+  "Entry",
+  "She has my front tooth."
+ ],
+ "1664": [
+  "Entry",
+  "When I turned a plank sideways the whole thing showed up on her wall. I had to wait till she’d put both feet on the stone."
+ ],
+ "1665": [
+  "Entry",
+  "Seven boards were just enough. When both little windows lit up we could see two red dots on Nonna’s face."
+ ],
+ "1666": [
+  "Entry",
+  "Mamma went back for me. I counted her steps."
+ ],
+ "1668": [
+  "Entry",
+  "Nonna held our hands together in the glass. When I squeezed Mamma’s hand, she said “Ow.”"
+ ],
+ "1670": [
+  "Entry",
+  "Mamma reached for the salt. I thought Nonna was going to fall off her chair."
  ],
  "1676": [
   "Clue",
@@ -3504,6 +4400,130 @@ window.Sunset = {act:2,scenes:{},lines:{
   "Solution",
   "Lay the street down. Cross to the crank. Raise the house and climb the first steps. Open its little door. Step down, fold up the street and open the shutter. Walk up and over the roof. Climb the ladder."
  ],
+ "1779": [
+  "Clue",
+  "I can see our red skylight on the little house."
+ ],
+ "1780": [
+  "Clue",
+  "Can I keep an eye on Mamma while I move the mirror?"
+ ],
+ "1781": [
+  "Solution",
+  "Tilt the signal mirror toward the model kitchen. Watch the real stove through the sight. Tip it away and follow the two rods to the harbor table."
+ ],
+ "1783": [
+  "Clue",
+  "The painted sun’s on a raft. What happens when a boat goes by?"
+ ],
+ "1784": [
+  "Clue",
+  "There’s a little net under the gull. Somebody’s tried this before."
+ ],
+ "1785": [
+  "Solution",
+  "You can send the wooden gull out to try the straight route. Or go straight to the back of the table and look at the hinges."
+ ],
+ "1787": [
+  "Clue",
+  "Where could I put my feet if the light moved?"
+ ],
+ "1788": [
+  "Clue",
+  "I could go all the way round on the inside of the seawall. Both corners need to join."
+ ],
+ "1789": [
+  "Solution",
+  "Fold both wings inward. Aim the near mirror at the first inside corner, then the far one at the second. Check that both ends touch the middle strip. Send the gull, follow its path and speak into the tube."
+ ],
+ "1791": [
+  "Clue",
+  "There’s only one fish plank. We’re looking at two different ends of it."
+ ],
+ "1792": [
+  "Clue",
+  "Can we both get to the middle before we turn anything?"
+ ],
+ "1793": [
+  "Solution",
+  "From the start, move Nina and Lina one step each. Nina gives Lina the fish plank. Lina gives Nina the key plank. Move both one more step and open both shutters."
+ ],
+ "1795": [
+  "Clue",
+  "How many spaces need shade? How many lengths of wood have we got?"
+ ],
+ "1796": [
+  "Clue",
+  "Every double edge is a gap somewhere else. Start at the far left of the front wall. Which plank fits beside the window?"
+ ],
+ "1797": [
+  "Solution",
+  "Point F and G west, C south, D north, A east, B north and E east. Walk the front path as Nina, the side path as Lina. Set both catches."
+ ],
+ "1803": [
+  "Clue",
+  "We’ve got the same four pictures in a different order. Which one comes last for both of us?"
+ ],
+ "1804": [
+  "Clue",
+  "Who can still get to a gull wheel after one of us has walked across?"
+ ],
+ "1805": [
+  "Solution",
+  "Start with both at the entrance. Walk both one step. Nina turns the fish and crosses the key. Lina turns the key and goes three steps to her door. Lina turns the shell there. Nina crosses the shell."
+ ],
+ "1806": [
+  "Action",
+  "Show me the rest"
+ ],
+ "1808": [
+  "Clue",
+  "Lina can reach two wheels that matter. One’s by her hand at the door."
+ ],
+ "1809": [
+  "Clue",
+  "Which wheel is two steps back from her door?"
+ ],
+ "1810": [
+  "Solution",
+  "Once Nina is across the shell, walk Lina back two stones from the glass. Turn the gull as Lina. Walk Nina to her door. Lina turns the gull back and walks the last two spans again. Rest both hands on the glass."
+ ],
+ "1812": [
+  "Clue",
+  "I’ve seen two little holes like these before, in my drawings."
+ ],
+ "1813": [
+  "Clue",
+  "One hole will hold the pictures still while I turn them."
+ ],
+ "1814": [
+  "Solution",
+  "As Rosa, slide the sleeve until light comes through the first hole. Turn it until both holes shine. Hold the pictures together. Take Mamma’s hand and walk to the peg."
+ ],
+ "1817": [
+  "Clue",
+  "Is everybody through?"
+ ],
+ "1818": [
+  "Clue",
+  "Nonna can finally let go of the lamp."
+ ],
+ "1819": [
+  "Solution",
+  "Turn down the lamp. Help Nonna up and take the steps home. Jump the last two. Pull out the chair and sit down."
+ ],
+ "1821": [
+  "Clue",
+  "I can still see the kitchen light through the boards."
+ ],
+ "1822": [
+  "Clue",
+  "What did Mamma do when I couldn’t get to sleep?"
+ ],
+ "1823": [
+  "Solution",
+  "Get into bed, knock on the floor and wait for the answer. Choose “Go to sleep” when you’re ready."
+ ],
  "1827": [
   "Clue",
   "I can turn the mill as slowly as I like."
@@ -3743,5 +4763,25 @@ window.Sunset = {act:2,scenes:{},lines:{
  "1924": [
   "Guide",
   "J opens the notebook. Choose Today for a clue."
- ]
+ ],
+ "2000": ["Nina", "Pip, you’re sitting on my drawing."],
+ "2001": ["Nina", "There’s my pencil. I’ve been looking for that."],
+ "2002": ["Nina", "Oh. Where did that shadow go?"],
+ "2003": ["Nina", "The rope’s pulled tight across the latch."],
+ "2004": ["Nina", "The bar’s caught behind the shutter."],
+ "2005": ["Nina", "That light just flashed three times. The other tower’s dark."],
+ "2006": ["Lidia", "You’ve called the car, Nina. You’re already on it!"],
+ "2007": ["Lina", "Nina, you’ve got both of them."],
+ "2008": ["Nina", "So I have. Hang on, let me give you one back."],
+ "2009": ["Nina", "I was going to put my foot on that."],
+ "2010": ["Lina", "Sorry!"],
+ "2011": ["Enzo", "Lucky for him. We were due on at four, and he drove a three-hundred-pound upright straight through our footbridge!"],
+ "2012": ["Tullia", "There’d better be, because I locked the key inside and it’s nearly dusk."],
+ "2013": ["Lidia", "Tullia. I’d like my tall ladder back."]
 }}
+
+const cast = new Set(['Nina','Rosa','Lina','Nico','Lidia','Tullia','Bruno','Ada','Enzo','Child','Baker','Viola','Beppe','Florist','Other child'])
+window.Sunset.recording = entry=>{
+  const speaker=window.Sunset.lines[entry]?.[0]
+  if(cast.has(speaker)||speaker?.startsWith('Reply'))return 'line-'+entry
+}

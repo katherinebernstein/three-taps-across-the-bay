@@ -159,7 +159,7 @@ function handle(g){
 }
 function converse(g){
   const {p,s}=g
-  const enzo=s.procession?['Enzo',g.line(557).replace('We go on','We were due on')]:557
+  const enzo=s.procession?2011:557
   const answer=lines=>g.say(lines,()=>{
     p.met=true;g.goal(575,1706);g.note(1606);g.music('rehearsal')
   })
@@ -169,7 +169,7 @@ function converse(g){
     g.sound.note(1);g.sound.note(2,.5)
     g.say([560,561,562],()=>{
       handAt=g.t
-      g.say([564],()=>g.choose(566,[[567,()=>answer([568,569])],[570,()=>answer([571,572,573])]]))
+      g.say([564],()=>g.choose(566,[[567,()=>answer([567,568,569])],[570,()=>answer([570,571,572,573])]]))
     })
     })
   })
