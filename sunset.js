@@ -425,6 +425,6 @@ function frame(ms){
   c.restore()
   requestAnimationFrame(frame)
 }
-;['summer','players','vendors','ferry','home','steps','atelier','calce','pavers','props','supper','shutters','nina'].forEach(art)
+;['summer','players','vendors','ferry','home','steps','atelier','calce','pavers','props','supper','shutters','nina','leftward','leftwalk','bloom','pip'].forEach(art)
 title();requestAnimationFrame(frame)
 })()

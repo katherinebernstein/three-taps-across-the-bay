@@ -259,7 +259,7 @@ function scene(up){
             if(spatial)[dx,dy]=[dx*cs+dy*sn,dy*cs-dx*sn]
           }
           if(target){
-            dx=target.x-p.x;dy=(target.y-p.y)*(spatial?5:1)
+            dx=target.x-p.x;dy=(target.y-p.y)*(spatial?3.2:1)
             if(Math.hypot(dx,dy)<Math.max(1,dt*405)){
               const here=target
               target=here.then||null
@@ -278,8 +278,7 @@ function scene(up){
           if(dx||dy){
             const v=dt*405/Math.hypot(dx,dy)
             const x=clip(p.x+dx*v,75,1580)
-            const entrance=spatial&&(x>1400||!up&&x<165)
-            const y=clip(p.y+dy*v/(spatial?5:1),entrance?625:682,784)
+            const y=clip(p.y+dy*v/(spatial?3.2:1),spatial?625:682,784)
             const across=spatial?dx*cs-dy*sn:dx
             if(Math.abs(across)>.05)p.dir=Math.sign(across)
             if(p.x!==x||p.y!==y){g.sound.step?.(false);walk=true}
@@ -407,6 +406,7 @@ function paint(g,up,spots){
     veil.addColorStop(0,'#37133800');veil.addColorStop(1,'#280f3277')
     rect(0,0,W,H,veil)
     if(up&&!p.awake&&!s.reduced)rect(0,0,W,H,'rgba(22,8,34,'+clip(1.2-age*.5,0,1)+')')
+    if(waking>0&&waking<1)rect(0,0,W,H,'rgba(34,11,29,'+clip(1.23-Math.abs(waking-.58)*3,0,1)+')')
     if(p.view&&(p.view!=='bay'||opening===1))detail(g,z)
     return
   }
@@ -633,13 +633,19 @@ function sketchAngle(g){
   return f*f*(3-2*f)
 }
 function pencilPose(tilt){
-  return [1498-33*tilt,543-30*tilt,-.94-.24*tilt]
+  const far=.82+.16*tilt,near=1.23-.15*tilt
+  const project=(x,y)=>{
+    const f=y*far/(952*near-y*(near-far))
+    return [836+(x-800)*(far+(near-far)*f),246-288*tilt+f*(522+377*tilt)]
+  }
+  const [x,y]=project(1315,772),[u,v]=project(1440,467)
+  return [(x+u)/2,(y+v)/2,Math.atan2(v-y,u-x),Math.hypot(u-x,v-y)/262]
 }
 function sketchClick(g,x,y,options){
   const inside=(u,v,w,h)=>Math.hypot((x-u)/w,(y-v)/h)<1
   if(!g.p.pipGone&&(inside(744,202,113,146)||inside(808,337,130,168)||inside(869,473,187,148)))return options[0][2]()
-  const [u,v,a]=pencilPose(sketchAngle(g)),cs=Math.cos(a),sn=Math.sin(a)
-  if(!g.s.pencil&&Math.abs((x-u)*cs+(y-v)*sn)<169&&Math.abs((y-v)*cs-(x-u)*sn)<57)return options.find(item=>item[1]===71)?.[2]()
+  const [u,v,a,length]=pencilPose(sketchAngle(g)),cs=Math.cos(a),sn=Math.sin(a)
+  if(!g.s.pencil&&Math.abs((x-u)*cs+(y-v)*sn)<132*length+37&&Math.abs((y-v)*cs-(x-u)*sn)<57)return options.find(item=>item[1]===71)?.[2]()
   close(g)
 }
 function drawingBoard(g){
@@ -748,8 +754,9 @@ function sketch(g){
     g.crop('workshop',810,561,222,430,-135,-420,222,430)
   })
   if(!g.s.pencil){
-    const [x,y,a]=pencilPose(tilt)
+    const [x,y,a,length]=pencilPose(tilt)
     local(x,y,1,()=>{
+      c.scale(length,1)
       c.save();c.shadowColor='#482032c9';c.shadowBlur=9;c.shadowOffsetX=10;c.shadowOffsetY=8
       path('M-132 0L-91 -15H129V15H-91Z',ink);c.restore()
       path('M-124 0L-90 -12V12Z','#ffdfa2')
