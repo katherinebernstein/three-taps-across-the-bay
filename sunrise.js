@@ -1,9 +1,9 @@
 ;(()=>{
 'use strict'
 const scenes=window.Sunset.scenes
-window.Sunset.recordings={33:'nonna'}
+window.Sunset.recordings={33:'rosascall'}
 const W=1672,H=941, clip=(x,a,b)=>Math.max(a,Math.min(b,x))
-let interior, spatial, target, near, start, kick, walk, turn, aim, onAir, rise, scratch, song, shutters, served, showTitle
+let interior, spatial, target, near, start, kick, walk, turn, aim, onAir, rise, scratch, song, shutters, served
 function close(g){g.p.view='';g.refresh()}
 function view(g,id){g.p.view=id;g.refresh()}
 function comment(g,id,lines,done){
@@ -24,7 +24,7 @@ function down(g){
   })
 }
 function look(g){
-  showTitle=!g.s.titleSeen
+  const firstLook=!g.s.titleSeen
   if(!g.p.open){
     shutters=g.t
     g.sound.spot?.(31.04,.55,.38)
@@ -32,7 +32,7 @@ function look(g){
   g.p.open=true
   g.s.titleSeen=true
   view(g,'bay')
-  if(showTitle)comment(g,'sun',[30],()=>call(g))
+  if(firstLook)comment(g,'sun',[30],()=>call(g))
   else call(g)
 }
 function upSpots(g){
@@ -155,6 +155,7 @@ function scene(up){
     title:up?'Nina’s room':'The kitchen',
     enter(g){
       const {s,p}=g
+      g.art?.('harbor')
       start=g.t;song=0;rise=scratch=kick=shutters=served=-99
       walk=false;target=null;turn=aim=0;near=null
       p.x??=up?355:156;p.y??=724;p.dir??=1
@@ -584,14 +585,7 @@ function detail(g,z){
   rect(0,0,W,H,'#261532b8')
   switch(p.view){
     case 'bay':
-      g.crop('home',0,0,1230,692,0,0,W,H)
-      oval(785,425,78,78,'#e75925');oval(785,418,73,73,brass)
-      for(let i=0;i<24;i++)local(785,418,1,()=>path('M-8 -69L6 -102L8 -67','#ffba29'),Math.PI*i/12)
-      oval(762,401,6,7,ink);oval(806,401,6,7,ink)
-      path('M785 428Q750 403 733 429Q739 454 785 430Q830 454 835 423Q810 407 785 428',ink)
-      if(!showTitle)break
-      rect(0,45,W,270,shade(45,270,'#28224700','#27234788','#28224700'))
-      Sunset.mark(c,836,54,.6)
+      Sunset.harbor(g,true)
       break
     case 'photo':
       local(836,402,1,()=>{

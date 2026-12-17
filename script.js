@@ -30,11 +30,11 @@ window.Sunset = {act:1,scenes:{},lines:{
  ],
  "30": [
   "Nina",
-  "They painted a moustache on the sun. Same big one as Bruno down at the fruit stall."
+  "They’re painting the festival sun right on the raft. I’d have fallen in by now."
  ],
  "33": [
   "Rosa",
-  "Nina! It’s nearly noon! Get your feet on the floor."
+  "Nina, tesoro! It’s nearly noon! Get your feet on the floor."
  ],
  "34": [
   "Nina",
