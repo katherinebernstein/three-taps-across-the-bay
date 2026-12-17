@@ -492,3 +492,37 @@ button.memory:hover img{transform:rotate(1deg)}
   .puzzle .task{font-size:1.36cqw}
   .puzzle button[aria-keyshortcuts] kbd,.paper button[aria-keyshortcuts] kbd,.puzzleHint,.ticketDesk kbd,.reply kbd{display:none}
 }
+
+/* Second Sunset */
+#layer :is(.opening,.speech,.decide,.bookPage){position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;text-align:center;color:#fff9ea;text-shadow:0 .13cqw .4cqw #161121}
+#layer .opening{background:linear-gradient(0deg,#0b1f2df5,#17192790 38%,transparent 68%);padding-bottom:5cqw}
+#layer .opening h2{font:italic 5.15cqw Georgia;letter-spacing:-.18cqw;margin:0 0 2cqw}
+#layer .speech,#layer .decide{padding:2cqw 8cqw 3cqw;background:linear-gradient(0deg,#0a1121f5,#16101ad6 12%,transparent 40%);font:2.2cqw/1.32 Georgia;width:100%;height:100%;border-radius:0;white-space:normal}
+#layer .speech>span{max-width:79cqw;text-wrap:balance}
+#layer .speech small{position:absolute;right:4cqw;bottom:2.8cqw;color:#fce2a3;font:1.25cqw Georgia}
+#layer :is(.speech,.decide) strong{color:#ffe4ae;text-transform:uppercase;font:600 1.2cqw Georgia;letter-spacing:.25em;display:flex;align-items:center;gap:1cqw;margin:0 0 .78cqw}
+#layer :is(.speech,.decide) strong:before,#layer :is(.speech,.decide) strong:after{content:"";width:4cqw;height:1px;background:#ffe9bc}
+#layer .decide h2{margin:0;font:italic 1.84cqw Georgia}
+#layer .bookPage{background:linear-gradient(112deg,#0a1c28f5,#192c35ed 62%,#1d1d28f5);padding:4cqw 6cqw;justify-content:center;gap:1.9cqw}
+#layer .bookPage h2{font:italic 2.85cqw Georgia;margin:0;max-width:80cqw;color:#ffe4ae;text-wrap:balance}
+#layer .reading{overflow:auto;max-height:27cqw;padding:0 2cqw;white-space:pre-line;width:min(66cqw,100%);font:1.55cqw/1.45 Georgia;text-align:left;scrollbar-color:#ac987c transparent}
+.reading p{margin:.9cqw 0}
+.reading .clue,.reading b{color:#ffdc99}
+.volumes label{display:flex;justify-content:space-between;align-items:center;margin:1cqw 4cqw}
+.volumes input{width:30cqw;accent-color:#ffd599}
+#layer :is(.verbs,.options){display:flex;align-items:center;justify-content:center;gap:.3cqw 1.4cqw;flex-wrap:wrap;max-width:90cqw}
+#layer .verbs{position:absolute;bottom:0;left:0;width:100%;max-width:none;padding:2.7cqw 1.8cqw 1.2cqw;background:linear-gradient(transparent,#0f1824dc 54%,#0e1b27ee);pointer-events:none}
+#layer :is(.verbs,.options) button{pointer-events:auto;display:flex;align-items:center;gap:.68cqw;color:#fff1d7;padding:.6cqw .42cqw;font:1.56cqw/1.25 Georgia;text-shadow:0 .12cqw .19cqw #0d1427;border-bottom:.11cqw solid transparent;justify-content:center}
+#layer :is(.verbs,.options) button:is(:hover,.selected,:focus-visible){color:#ffda92;border-color:#f7d592}
+#layer :is(.verbs,.options) kbd{display:inline-grid;place-items:center;min-width:1.8cqw;padding:.22cqw .36cqw;font:1.11cqw Georgia;border:.08cqw solid #ffdfacb8;color:#ffdfac;border-radius:.2cqw;background:#111b2a42}
+#game.bigText #layer .speech{font-size:2.55cqw}
+#game.bigText #layer .reading{font-size:1.9cqw}
+#goal{max-width:65cqw;white-space:normal;text-align:left;width:max-content}
+#bulletin{position:absolute;bottom:7.8cqw;left:50%;transform:translateX(-50%);width:max-content;max-width:74%;padding:.5cqw 1cqw;background:#0a192add;font:1.75cqw/1.3 Georgia;text-align:center;text-wrap:balance;pointer-events:none}
+#scene{touch-action:none}
+
+#layer .opening{background:none;align-items:flex-start;padding:0 0 7.45cqw;width:58.37cqw}
+#layer .opening h2{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#layer .opening .options{width:100%;gap:1.9cqw}
+#layer .opening .options button{font:1.65cqw Georgia;letter-spacing:.03em;padding-bottom:.52cqw}
+#layer .opening kbd{border:none;border-radius:0;color:#f6d396;font-size:1.06cqw;background:none;margin-right:-.5cqw}

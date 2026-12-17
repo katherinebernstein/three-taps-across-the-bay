@@ -1,0 +1,315 @@
+;(()=>{
+'use strict'
+const {scenes,lines}=Sunset, $=id=>document.getElementById(id), layer=$('layer'), screen=$('scene'), c=screen.getContext('2d')
+const storage='mirella.second-sunset', keys=new Set(), images={}, width=1672,height=941
+const line=n=>typeof n==='number'?lines[n]?.[1]||'':n
+const unpack=n=>Array.isArray(n)?n:typeof n==='string'?['',n]:lines[n]||['','']
+const captions=document.createElement('div')
+captions.id='bulletin';captions.hidden=true;$('game').append(captions)
+const frames=[[0,0,248,417],[444,0,245,417],[887,0,231,418],[1328,0,183,403],[0,445,235,415],[444,445,238,415],[887,445,235,415],[1328,445,232,415]]
+const art=k=>{
+  let img=images[k]
+  if(!img){img=images[k]=new Image();img.src=window.MEDIA?.[k]||'art/'+k+'.png'}
+  return img.naturalWidth&&img.complete?img:null
+}
+function image(k,x,y,w,h){const i=art(k);if(i)c.drawImage(i,x,y,w??i.width,h??i.height)}
+function cover(k){const i=art(k);if(i){const r=Math.max(width/i.width,height/i.height);image(k,(width-i.width*r)/2,(height-i.height*r)/2,i.width*r,i.height*r)}}
+function crop(k,...args){const i=art(k);if(i)c.drawImage(i,...args)}
+function nina(x,y,h,dir=1,walk=false){
+  const [sx,sy,dx,dy]=frames[walk?4+Math.floor(g.t*9)%4:0]
+  c.save();c.translate(x,y);c.scale(Math.sign(dir||1)*h/397,h/397)
+  c.fillStyle='#30152e4f';c.beginPath();c.ellipse(0,-1,102,14,0,0,Math.PI*2);c.fill()
+  crop('steps',sx,sy,441,440,-dx,-dy,441,440);c.restore()
+}
+function node(kind,cls='',txt=''){const e=document.createElement(kind);e.className=cls;e.textContent=txt;return e}
+let scene,modal,overlay,playing=false,actions=[],song,toast,conflict=false,revision=0,broadcast,voice,dirty=false
+const fresh=()=>({scene:'bedroom',rooms:{},notes:[],heard:[],visited:[],traced:[],hints:{},reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,subtitles:true,captions:true,voices:.86})
+function read(){try{return JSON.parse(localStorage.getItem(storage))}catch{return null}}
+function save(){
+  if(!playing||conflict||modal?.story||overlay)return
+  const s=g.s
+  if(!scenes[s.scene])return
+  try{
+    if((read()?.revision||0)>revision){stale();return}
+    s.revision=++revision
+    localStorage.setItem(storage,JSON.stringify(s))
+    dirty=false
+  }catch{if(!g.noStorage)ping(1882);g.noStorage=true}
+}
+function stale(){
+  conflict=true;keys.clear()
+  panel(1883,[['f',1884,()=>location.reload()]],null)
+}
+addEventListener('storage',e=>{if(e.key===storage&&playing&&read()?.revision>revision)stale()})
+function music(name){
+  if(song===name)return
+  song=name
+  if(song)Sound.song(song)
+  else Sound.fade(.45)
+}
+function ping(text){$('toast').textContent=line(text);$('toast').className='on top';clearTimeout(toast);toast=setTimeout(()=>$('toast').className='',4200)}
+function goal(n,hint){g.s.goal=n;g.s.hint=hint;$('goal').textContent=line(n)||''}
+function note(n){if(!g.s.notes.includes(n))g.s.notes.push(n)}
+function go(name){
+  if(!scenes[name])throw Error('Missing destination '+name)
+  keys.clear()
+  modal=overlay=null
+  const s=g.s
+  $('toast').className=''
+  g.from=s.scene
+  scene?.leave?.(g)
+  scene=scenes[name];s.scene=name
+  g.p=s.rooms[name]??={}
+  if(!s.visited.includes(name))s.visited.push(name)
+  $('town').hidden=true;$('hotspots').replaceChildren();$('walkControls').hidden=true;$('game').classList.remove('roaming')
+  if(!scene.walk)Sound.water(0)
+  music(scene.mode===undefined?(s.started?'terrace':null):scene.mode)
+  scene.enter?.(g)
+  refresh();save()
+}
+function act(fn){if(conflict&&fn!==actions[0]?.[2])return;fn();refresh();save()}
+const pretty={arrowleft:'←',arrowright:'→',arrowup:'↑',arrowdown:'↓',esc:'Esc',' ':'Space'}
+function controls(parent,list,cls='verbs'){
+  const row=node('div',cls)
+  for(const [key,label,fn] of list){
+    const b=node('button')
+    b.type='button';b.append(node('kbd','',pretty[key]||key.toUpperCase()),node('span','',line(label)))
+    b.onclick=()=>act(fn);b.onpointerenter=()=>{if(modal?.options)select([...row.children].indexOf(b))}
+    row.append(b)
+  }
+  parent.append(row)
+}
+function select(i){
+  const items=layer.querySelectorAll('button')
+  if(!items.length)return
+  modal.selection=(i+items.length)%items.length
+  items.forEach((b,n)=>b.classList.toggle('selected',n===modal.selection))
+  items[modal.selection].scrollIntoView({block:'nearest'})
+}
+function refresh(){
+  const s=g.s
+  if(modal||overlay||g.p?.view||g.p?.detail)$('toast').className=''
+  layer.replaceChildren()
+  $('hud').hidden=!playing||!!modal||!!overlay||!!scene?.cinematic||s.scene==='skylight'
+  $('hotspots').hidden=$('hud').hidden
+  $('journal').hidden=!s.notebook&&!s.goal
+  $('places').hidden=!s.started||s.scene==='line'
+  $('goal').textContent=line(s.goal)||''
+  $('game').classList.toggle('bigText',!!s.large)
+  if(modal){
+    const m=modal
+    actions=m.list
+    if(m.story&&!m.options){
+      const b=node('button','speech')
+      if(m.name)b.append(node('strong','',m.name))
+      b.append(node('span','',m.title),node('small','','F   ›'))
+      b.onclick=()=>act(m.list[0][2]);layer.append(b)
+    }else{
+      const wrap=node('div',m.style||'decide')
+      if(m.name)wrap.append(node('strong','',m.name))
+      if(m.title)wrap.append(node('h2','',m.title))
+      if(m.body){const body=node('section','reading');body.append(m.body);wrap.append(body)}
+      controls(wrap,m.list,'options');layer.append(wrap)
+      select(m.selection||0)
+    }
+  }else if(overlay){
+    actions=overlay.actions(g);controls(layer,actions)
+  }else if(playing){
+    actions=scene.actions?.(g)||[]
+    if(actions.length)controls(layer,actions)
+    scene.refresh?.(g)
+  }else actions=[]
+}
+function say(list,done){
+  keys.clear()
+  let index=0
+  function next(){
+    modal=null
+    while(index<list.length){
+      const entry=list[index++]
+      let [name,text]=unpack(entry)
+      if(!text||name==='Caption'&&!g.s.captions)continue
+      if(name.startsWith('Reply'))name='Nina'
+      if(name==='Caption')name=''
+      if(name==='Radio'||name==='Subtitle')name='Radio Mirella'
+      g.current=entry
+      g.s.heard.push([name,text]);if(g.s.heard.length>900)g.s.heard.shift()
+      modal={story:true,title:text,name,list:[['f','Continue',next]]};refresh();return
+    }
+    g.current=null
+    done?.();refresh();save()
+  }
+  next()
+}
+function choose(question,choices){
+  keys.clear()
+  const [speaker,title]=unpack(question)
+  modal={story:true,options:true,name:speaker,title:title==='…'?'':title,list:choices.map(([label,fn],i)=>[String(i+1),label,()=>{modal=null;fn()}])}
+  refresh()
+}
+function panel(title,list,back=resume,body=null,style='bookPage'){
+  keys.clear()
+  modal={title:line(title),options:true,list,back,body,style}
+  refresh()
+}
+function resume(){modal=null;refresh()}
+function pause(){
+  const list=[['f','Resume',resume],['j','Notebook',journal],...(g.s.started?[['p','Places',places]]:[]),['s','Settings',settings]]
+  if(!overlay&&scene.recovery)list.push(...scene.recovery(g))
+  list.push(['t','Return to title',()=>{save();title()}])
+  panel('Until the Sun Sets Twice',list)
+}
+function settings(back=pause){
+  const s=g.s
+  const sw=(k,label)=>[k==='captions'?'c':k[0],label+' · '+(s[k]?'On':'Off'),()=>{s[k]=!s[k];settings(back)}]
+  const body=node('div','volumes')
+  for(const [name,text] of [['music','Music'],['voices','Voices'],['effects','Village sounds']]){
+    const label=node('label','',text),input=node('input')
+    input.type='range';input.min=0;input.max=1;input.step=.05;input.value=name==='voices'?s.voices:Sound.mix[name]
+    input.oninput=()=>{if(name==='voices')s.voices=+input.value;else Sound.volume(name,+input.value);save()}
+    label.append(input);body.append(label)
+  }
+  panel('Settings',[['m',Sound.muted()?'Turn sound on':'Mute sound',()=>{Sound.mute();settings(back)}],sw('subtitles','Subtitles'),sw('captions','Sound captions'),sw('reduced','Reduced motion'),['l',s.large?'Standard text':'Large text',()=>{s.large=!s.large;settings(back)}],['v','Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()],['esc','Back',back]],back,body)
+}
+function journal(){
+  Sound.page()
+  const s=g.s,body=node('div')
+  for(const n of s.notes.slice().reverse())body.append(node('p','',line(n)))
+  const list=[]
+  if(s.hint&&lines[s.hint]){
+    const h=s.hints[s.hint]||0
+    if(h)body.prepend(node('p','clue',line(s.hint+h-1)))
+    if(['Clue','Solution'].includes(lines[s.hint+h]?.[0]))list.push(['f',h===0?'Give me a clue':lines[s.hint+h][0]==='Solution'?'Tell me how':'Another clue',()=>{s.hints[s.hint]=h+1;journal()}])
+  }
+  if(s.started)list.push(['p','Places',places])
+  list.push(['i','Prints',prints],['h','Things I’ve heard',heard],['esc','Close notebook',resume])
+  panel(line(s.goal)||'Nina Bellini',list,resume,body)
+  modal.shortcut='j'
+}
+function heard(){
+  const body=node('div'),list=[]
+  if(g.s.radioHeard)list.push(['1',98,()=>panel(96,[['esc','Back',heard]],heard,[84,85,80,81,82].map(line).join('\n\n'))],['2',99,()=>{resume();radio(()=>{})}])
+  for(const [who,words] of g.s.heard.slice().reverse()){const p=node('p');p.append(node('b','',who+'  '),words);body.append(p)}
+  panel('Things I’ve heard',[...list,['esc','Back',journal]],journal,body)
+}
+function prints(){
+  const s=g.s, list=[]
+  if(s.traced.length>1&&!s.aligned)list.push(['f',828,()=>{resume();Sunset.align(g)}])
+  if(s.traced.length)list.push(['v','View my drawings',()=>{resume();Sunset.drawing(g)}])
+  if(s.photo)list.push(['1',1594,()=>panel(1594,[['esc','Back',prints]],prints,line(46))])
+  if(s.notes.includes(1602))list.push(['2',1601,()=>panel(1601,[['esc','Back',prints]],prints,line(331))])
+  if(s.notes.includes(1614))list.push(['3',1614,()=>panel(1614,[['esc','Back',prints]],prints,line(542))])
+  panel('Prints',[...list,['esc','Back',journal]],journal,s.traced.map(id=>line({band:811,train:816,cinema:820}[id])).join('\n'))
+}
+function places(){
+  const s=g.s
+  const safe=!overlay&&!scene.unsafe?.(g)
+  const list=safe?s.visited.filter(id=>scenes[id]?.title&&id!==s.scene&&Sunset.reachable(g,id)).map((id,i)=>['1234567890abcdeghiklnortuvwxyz'[i],scenes[id].title,()=>go(id)]):[]
+  panel(1836,[...list,['esc',1839,resume]],resume,safe?(scene.title||'Mirella')+'  ·  '+line(1837):line(1847))
+  modal.shortcut='p'
+}
+function audio(name){return new Audio(window.MEDIA?.['sound/'+name]||'sound/'+name+'.mp3')}
+function radio(done){
+  if(broadcast)return
+  const clip=audio('radio')
+  broadcast={clip,done,start:g.t}
+  clip.volume=Sound.muted()?0:g.s.voices
+  clip.play().catch(()=>{})
+}
+function listen(){
+  if(voice)voice.volume=Sound.muted()?0:g.s.voices
+  if(!broadcast)return
+  const {clip,done,start}=broadcast
+  clip.volume=Sound.muted()?0:g.s.voices*(scene===scenes.bedroom?.25:1)
+  const t=clip.paused?g.t-start:clip.currentTime
+  const n=t<2?77:t<4?84:t<9?85:t<16.3?80:t<25?81:82
+  captions.hidden=!!modal||(n===77?!g.s.captions:!g.s.subtitles&&!Sound.muted())
+  if(captions.textContent!==line(n))captions.textContent=line(n)
+  if(clip.ended||t>=30){clip.pause();broadcast=null;captions.hidden=true;done()}
+}
+function start(s){
+  modal=overlay=null;keys.clear();Sound.start()
+  g.s=s;playing=true
+  revision=read()?.revision||0;go(s.scene)
+}
+function confirmStart(back){panel(1880,[['esc','Keep playing',back],['1','Start again',()=>start(fresh())]],back)}
+function title(){
+  scene?.leave?.(g);scene=null;playing=false;overlay=null;music(null)
+  $('town').hidden=true;$('hotspots').replaceChildren();$('game').classList.remove('roaming')
+  broadcast?.clip.pause();broadcast=null;captions.hidden=true;voice?.pause()
+  const s=read()
+  const list=s?[['f','Continue',()=>start(s)],['n','Start again',()=>confirmStart(title)]]:[['f','Begin',()=>start(fresh())]]
+  panel(1878,[...list,['m',Sound.muted()?'Turn sound on':'Mute sound',()=>{Sound.mute();title()}]],null,null,'opening')
+}
+function key(e){
+  if(e.metaKey||e.altKey||e.ctrlKey||e.target.tagName==='INPUT')return
+  const k=e.key==='Escape'?'esc':e.key.toLowerCase()
+  if(k==='tab')return
+  if(k==='enter'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return
+  e.preventDefault()
+  if(e.repeat)return
+  keys.add(k)
+  if(modal?.shortcut===k){act(modal.back);return}
+  if(modal?.options&&k.startsWith('arrow')){modal.explicit=true;select((modal.selection||0)+(['arrowleft','arrowup'].includes(k)?-1:1));return}
+  if(modal?.options&&k==='esc'&&modal.back){act(modal.back);return}
+  if(modal?.options&&['f','enter',' '].includes(k)){if(modal.story&&!modal.explicit){ping(1889);return}act(actions[modal.selection||0][2]);return}
+  const a=actions.find(a=>a[0]===k)||(['enter',' '].includes(k)&&actions.find(a=>a[0]==='f'))
+  if(a){act(a[2]);return}
+  if(k==='m'){Sound.mute();ping(Sound.muted()?'Sound off':'Sound on');return}
+  if(modal||!playing)return
+  if(!overlay&&scene.key?.(g,k)){refresh();save();return}
+  if(k==='esc')pause()
+  if(k==='j')journal()
+  if(k==='p'&&g.s.started)places()
+}
+const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say,choose,line,refresh,save,music,sound:Sound,ping,t:0,dt:0,broadcast:radio,skipRadio(){if(broadcast){const {clip,done}=broadcast;clip.pause();broadcast=null;captions.hidden=true;done()}},
+  get busy(){return !!(modal||overlay)},get overlay(){return overlay},
+  show(o){keys.clear();overlay=o;refresh()},close(){overlay=null;refresh()},
+  trace:id=>Sunset.trace(g,id),mainGoal:()=>Sunset.mainGoal(g),
+  rosaCall(){if(Sunset.hasVoice){voice=audio('rosa');voice.volume=Sound.muted()?0:g.s.voices;voice.play().catch(()=>{})}},
+  panel,resume,title
+}
+$('menu').onclick=pause;$('journal').onclick=journal;$('places').onclick=places
+addEventListener('keydown',key)
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+addEventListener('blur',()=>keys.clear())
+addEventListener('pagehide',save)
+let swipe,moved
+screen.onpointerdown=e=>{
+  if(modal||!playing)return
+  swipe={x:e.clientX,y:e.clientY}
+  moved=false;screen.setPointerCapture(e.pointerId)
+}
+screen.onpointermove=e=>{
+  if(!swipe||modal||!playing)return
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
+  if(!moved&&Math.hypot(dx,dy)<5)return
+  const handler=overlay||scene
+  if(!handler.drag)return
+  moved=true
+  handler.drag(g,dx*width/screen.clientWidth,dy*height/screen.clientHeight)
+  swipe={x:e.clientX,y:e.clientY}
+}
+screen.onlostpointercapture=()=>{swipe=null;if(moved)save()}
+screen.onclick=e=>{
+  if(moved){moved=false;return}
+  if(modal||!playing)return
+  const r=screen.getBoundingClientRect()
+  act(()=>(overlay||scene).click?.(g,(e.clientX-r.x)*width/r.width,(e.clientY-r.y)*height/r.height))
+}
+let last=0
+function frame(ms){
+  g.dt=Math.min(.1,(ms-last)/1000);g.t=ms/1000;last=ms
+  c.save()
+  if(!playing)Sunset.cover(g)
+  else{
+    if(song&&!Sound.playing())Sound.song(song)
+    scene.draw?.(g);listen()
+    overlay?.draw?.(g)
+  }
+  c.restore()
+  requestAnimationFrame(frame)
+}
+;['summer','players','vendors','ferry','home','steps','atelier','calce','pavers','props','supper','shutters','nina'].forEach(art)
+title();requestAnimationFrame(frame)
+})()
