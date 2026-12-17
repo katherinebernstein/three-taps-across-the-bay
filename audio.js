@@ -80,11 +80,16 @@ const Sound = (() => {
     }).catch(()=>{document.dispatchEvent(new Event('audiofailed'))})
   }
   function spot(a,b,v=1,speed=1,delay=0){clip('sounds',a,b,v,speed,delay)}
+  // Start after the heavy heel strike so only the softer brush of the sole comes through.
+  const paving=[5.18,5.51,5.835,6.10], shade=[16.17,16.53,16.92,17.28]
+  let foot=0
   function step(air){
     if(!audio||audio.currentTime-lastStep<.215)return
     lastStep=audio.currentTime
-    const a=air?[16.06,16.44,16.83,17.16]:[5.05,5.385,5.715,6.02]
-    spot(a[Math.floor(Math.random()*4)],.29,air?.65:.52,.94+Math.random()*.12)
+    const samples=air?shade:paving
+    const at=samples[foot+(Math.random()<.5?0:2)]
+    foot=1-foot
+    clip('sounds',at,.15,air?.26:.32,1.09+Math.random()*.10,0,effects,false,air?.036:.027)
   }
   function note(i,delay=0,vol=.72){clip('notes',i*2,i===8?4.5:1.85,vol,1,delay)}
   function answer(i,lina){clip('answers',2*i+(lina?6:0),1.91,.69)}
