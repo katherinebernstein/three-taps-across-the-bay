@@ -241,7 +241,7 @@ scenes.bandstand={
       ['esc','Step back',()=>p.step--]]
     if(s.concert){
       const actions=[['f',610,()=>{p.view='encore';g.sound.song('concert')}],['2',612,()=>g.say([613])],['3',591,()=>cross(g)],piazza(g)]
-      if(!s.traced.includes('band')){
+      if(!s.below&&!s.traced.includes('band')){
         actions[0][0]='1';actions.unshift(['f',805,()=>g.trace('band')])
       }
       return actions

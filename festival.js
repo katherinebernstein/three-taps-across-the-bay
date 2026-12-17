@@ -7,7 +7,7 @@ const ease=v=>clamp(v)**2*(3-2*clamp(v))
 const leave=['esc',641]
 const go=(g,name='piazza')=>{g.mainGoal();g.go(name)}
 const bell=(g,n=1)=>{for(let i=0;i<n;i++)g.sound.note(6,i*.27)}
-const trace=(g,id)=>g.s.traced.includes(id)?[]:[['t',805,()=>g.trace(id)]]
+const trace=(g,id)=>g.s.below||g.s.traced.includes(id)?[]:[['t',805,()=>g.trace(id)]]
 const look=(g,action)=>g.say([action])
 const stage=(g,pos)=>{g.p.pos=pos;g.sound.step(true)}
 const hit=(g,x,y,items)=>{
@@ -553,7 +553,7 @@ scenes.lookout={
     const {p,s}=g,back=()=>p.pos='terrace'
     if(p.pos==='viewer')return [['f',718,()=>p.turn=g.t],['esc',719,back]]
     if(p.pos==='walk')return [
-      ...(s.train?[['f',736,()=>{s.fromLookout=true;go(g,'railway')}],['1',735,()=>{s.windReturn='lookout';go(g,'windmill')}]]:[]),
+      ...(s.train?[['f',736,()=>{s.fromLookout=true;go(g,'railway')}],...(!s.below||s.kite?[['1',735,()=>{s.windReturn='lookout';go(g,'windmill')}]]:[])]:[]),
       ...(s.procession?[['2',641,()=>go(g)]]:[]),
       ['esc','Back to the arch',back]]
     return [
@@ -578,6 +578,7 @@ scenes.lookout={
       rect('#8527343e',0,0,1672,941)
       dot('#ffffbef0',1051,301,8+3*Math.cos(t*5))
     }
+    if(s.unbolted&&p.pos!=='viewer')Sunset.lookoutAtDusk(g)
     if(!s.train){line(ink,13,0,596,515,486);line(gold,4,0,591,515,481)}
     line('#236080a1',6,1468,175,1468+57*Math.sin(-t*.61),175-57*Math.cos(t*.61))
     for(let i=0;i<4;i++){

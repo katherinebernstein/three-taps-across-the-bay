@@ -22,6 +22,9 @@ function stroke(c,color,w,...xy){
 const names={home:'Rosa’s terrace',wall:'Laundry Lane',garden:'Roof garden',piazza:'The piazza',bakery:'Bakery steps',memorial:'The lookout walk'}
 Sunset.mainGoal=g=>{
   const {s}=g
+  if(s.passage)return g.goal(1077)
+  if(s.reunited)return ['open','knocked','offset'].includes(s.rooms.station?.place)?g.goal('Go through',1750):g.goal('Open the service door',1746)
+  if(s.unbolted)return s.sought?g.goal(s.spotted||s.bulletin?992:970,1742):g.goal(961)
   const [n,h]=s.metShadow?[892]:s.triedDoor&&s.aligned?[888,1726]:s.aligned?[835,1726]:s.procession?[827,1722]:
     s.traced.length?[825,1702]:s.festival?[481,1702]:s.spoon?[458,1696]:s.told?[453]:s.set?['Sit with Nonna']:s.spread?[s.plates?'Set the table':398,1696]:
     s.greeted?[396,1696]:s.cloth?[313,1692]:s.firstStep?[281,1688]:s.gust?[s.looked?281:250,1684]:[140,1680]
@@ -29,6 +32,10 @@ Sunset.mainGoal=g=>{
 }
 Sunset.reachable=(g,id)=>{
   const s=g.s
+  const below=['yard','court','backstage','store','gallery','boathouse']
+  if(s.inside)return below.includes(id)
+  if(below.includes(id))return false
+  if(s.below&&({bandstand:!s.concert,cinema:!s.cinema,railway:!s.train,windmill:!s.kite,printshop:true})[id])return false
   if(['kitchen','bedroom'].includes(id))return !s.procession&&!s.calledDown&&(!s.cloth||s.greeted)
   if(['skylight','line'].includes(id))return false
   if(['piazza','railway','cinema','lookout','bandstand','printshop'].includes(id))return !!s.festival
@@ -90,6 +97,7 @@ function home(g){
   if(p.detail==='gate')return [go(g,'f',201,'bakery'),go(g,'1',202,'memorial'),s.cloth&&go(g,'2',889,'garden'),s.festival&&go(g,'3',485,'piazza'),back(g)].filter(Boolean)
   if(p.detail==='rail')return [['f',181,()=>{g.note(1599);g.say([182,183,184])}],say(g,'1',186,188),say(g,'2',189,190),say(g,'3',s.set?172:192,s.set?173:194),back(g)]
   if(p.detail==='poster'||p.detail==='hand')return [['f',463,()=>hold(g)]]
+  if(s.unbolted)return [go(g,'f',961,'afterkitchen'),go(g,'1',993,'lookout'),opt(g,'2','Terrace gate','gate'),extra]
   if(s.procession){
     return [[ 'f',s.triedDoor?889:s.called?880:875,()=>s.triedDoor?g.go('garden'):door(g)],
       s.triedDoor?['1',885,()=>door(g)]:stairs,opt(g,'2','Terrace gate','gate'),extra]
@@ -111,9 +119,9 @@ function home(g){
 }
 function garden(g){
   const {p,s}=g
-  const look=['f',s.procession?892:s.festival?852:344,()=>{
+  const look=['f',s.unbolted?961:s.procession?892:s.festival?852:344,()=>{
     if(s.procession){
-      const next=()=>g.go('skylight')
+      const next=()=>g.go(s.unbolted?'afterkitchen':s.metShadow?'contact':'skylight')
       if(s.aligned)next()
       else Sunset.align(g,next)
     }else if(s.festival){p.paw=true;p.detail='wave';g.say([854,855])}
@@ -124,7 +132,7 @@ function garden(g){
   if(p.detail==='bench')return [['f',332,()=>{p.detail='photo';g.say([331])}],back(g)]
   if(p.detail==='photo')return [['f',333,()=>{g.note(1602);p.detail=''}],back(g)]
   if(p.detail==='lens')return [['arrowleft','Look left',()=>p.lens=clamp(p.lens-1,0,2)],['arrowright','Look right',()=>p.lens=clamp(p.lens+1,0,2)],['f','Lower the telescope',()=>{p.detail='';if(p.lens===0&&!s.notes.includes(1604)){g.note(1604);g.say([342])}}]]
-  if(p.detail==='explore')return [opt(g,'f',328,'bench'),opt(g,'1',324,'swing'),opt(g,'2',335,'lens'),go(g,'3',350,'windmill'),back(g)]
+  if(p.detail==='explore')return [opt(g,'f',328,'bench'),opt(g,'1',324,'swing'),opt(g,'2',335,'lens'),...(!s.below||s.kite?[go(g,'3',350,'windmill')]:[]),back(g)]
   const down=go(g,'1',s.greeted?'Down to the terrace':323,'home')
   const route=s.festival?['2',s.gate?322:321,()=>{if(s.gate)g.go('piazza');else{s.gate=true;g.sound.note(4)}}]:go(g,'2',315,'wall')
   if(!s.greeted)return [['f',93,()=>greet(g)],down,route]
@@ -133,15 +141,17 @@ function garden(g){
 }
 function piazza(g){
   const {s,p}=g
-  if(p.detail==='square')return [go(g,'f','Print shop','printshop'),opt(g,'1','Lion fountain','water'),say(g,'2',513,514,515),s.gate?go(g,'3',497,'garden'):say(g,'3',499,500),back(g)]
+  if(p.detail==='square')return [...(s.below?[]:[go(g,'f','Print shop','printshop')]),opt(g,'1','Lion fountain','water'),say(g,'2',513,514,515),s.gate?go(g,'3',497,'garden'):say(g,'3',499,500),back(g)]
   if(p.detail==='water')return [say(g,'f',502,504),say(g,'1',506,507,508),back(g)]
   const paths=[go(g,'1','Bandstand','bandstand'),go(g,'2','Red funicular','railway'),go(g,'3','Orchard cinema','cinema')]
-  return [...paths,opt(g,'4','The shops','square'),go(g,'5',496,'wall'),go(g,'esc','Home','home')]
+  if(s.procession)paths.unshift(go(g,'f',993,'lookout'))
+  return [...paths.filter(a=>!s.below||a[0]==='f'||({1:s.concert,2:s.train,3:s.cinema})[a[0]]),opt(g,'4','The shops','square'),go(g,'5',496,'wall'),go(g,'esc','Home','home')]
 }
 function wall(g){
   const {s,p}=g
   const exits=[go(g,'esc','The terrace','home')]
   if(s.festival)exits.unshift(go(g,'3','The piazza','piazza'))
+  if(s.hatch)return [go(g,'f','Bruno’s iron steps','backstage'),go(g,'1',314,'garden'),...exits]
   if(s.cloth)return [go(g,'f',s.greeted?314:313,s.greeted?'garden':'home'),!p.peach&&['1',858,()=>{p.peach=true;g.say([860,861,862])}],...exits].filter(Boolean)
   if(!s.gust)return [['f',236,()=>{
     g.say([237,238],()=>{
@@ -159,7 +169,7 @@ function focusPoints(g){
   if(p.detail)return []
   if(here(g,'home'))return [
     [5.52,-.31,5.37,226,440,'gate',()=>p.detail='gate'],
-    [-5,-.02,4.31,1546,511,'cooking',()=>s.procession?door(g):!s.calledDown&&g.go('kitchen')],
+    [-5,-.02,4.31,1546,511,'cooking',()=>s.unbolted?g.go('afterkitchen'):s.procession?door(g):!s.calledDown&&g.go('kitchen')],
     [-.55,-.38,5.81,1041,603,'table',()=>s.procession?g.say([173]):s.cloth&&!s.festival?home(g)[0][2]():g.say([194])],
     [2.32,-.24,6.9,573,410,'sea',()=>p.detail='rail'],
     s.cloth&&!s.procession&&[-2.49,.37,5.51,1312,437,'rosa',()=>home(g)[s.festival?2:0][2]()]]
@@ -168,8 +178,8 @@ function focusPoints(g){
     [11.19,roof+.91,-4.63,145,522,'rooflight',()=>s.procession?garden(g)[0][2]():s.festival?garden(g)[1][2]():g.say([346])],
     [13.51,roof+.5,-4.81,542,528,'bench',()=>p.detail='bench'],[14.96,roof+1.37,-5.75,865,457,'swing',()=>p.detail='swing'],
     [18.33,roof+1.56,-5.11,1285,440,'lens',()=>p.detail='lens']]
-  return [[24.26,1.56,.42,412,420,'water',()=>p.detail='water'],[26.57,1.42,.2,1175,405,'prints',()=>g.go('printshop')],
-    [41,4,1.65,1463,373,'train',()=>g.go('railway')]]
+  return [[24.26,1.56,.42,412,420,'water',()=>p.detail='water'],!s.below&&[26.57,1.42,.2,1175,405,'prints',()=>g.go('printshop')],
+    (!s.below||s.train)&&[41,4,1.65,1463,373,'train',()=>g.go('railway')]]
 }
 function setup(){
   canvas=document.createElement('canvas')

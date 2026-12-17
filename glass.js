@@ -34,6 +34,7 @@ function follow(g){
   g.say([899],()=>{
     g.s.metShadow=true
     g.note(1589)
+    if(S.act>1)return g.go('contact')
     g.save()
   })
 }
@@ -65,7 +66,7 @@ S.scenes.skylight={
   },
   unsafe:g=>g.s.metShadow,
   actions(g){
-    if(g.s.metShadow)return S.act>1?[['f','Wave',()=>exit(g)]]:
+    if(g.s.metShadow)return S.act>1?[['f','Stay at the glass',()=>exit(g)]]:
       [['f','Explore the festival',()=>g.go('garden')],['esc','Return to title',()=>exit(g)]]
     if(g.p.knife)return [['f',897,()=>follow(g)]]
     return [['f',894,()=>knife(g)],...(!g.p.wall?[['1',897,()=>follow(g)]]:[])]

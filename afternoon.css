@@ -526,3 +526,5 @@ button.memory:hover img{transform:rotate(1deg)}
 #layer .opening .options{width:100%;gap:1.9cqw}
 #layer .opening .options button{font:1.65cqw Georgia;letter-spacing:.03em;padding-bottom:.52cqw}
 #layer .opening kbd{border:none;border-radius:0;color:#f6d396;font-size:1.06cqw;background:none;margin-right:-.5cqw}
+
+#goal:empty{display:none}

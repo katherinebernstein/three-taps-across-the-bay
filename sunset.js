@@ -56,6 +56,11 @@ function go(name){
   modal=overlay=null
   const s=g.s
   $('toast').className=''
+  if(name==='yard'&&!s.festivalSave&&!s.returnVisit){
+    const earlier=structuredClone(s)
+    Object.assign(earlier,{scene:'station',below:false,inside:false,returnVisit:true})
+    s.festivalSave=earlier
+  }
   g.from=s.scene
   scene?.leave?.(g)
   scene=scenes[name];s.scene=name
@@ -108,7 +113,7 @@ function refresh(){
       const wrap=node('div',m.style||'decide')
       if(m.name)wrap.append(node('strong','',m.name))
       if(m.title)wrap.append(node('h2','',m.title))
-      if(m.body){const body=node('section','reading');body.append(m.body);wrap.append(body)}
+      if(m.body){const body=node('section','reading');body.tabIndex=0;body.append(m.body);wrap.append(body)}
       controls(wrap,m.list,'options');layer.append(wrap)
       select(m.selection||0)
     }
@@ -190,6 +195,11 @@ function journal(){
   const s=g.s,body=node('div')
   for(const n of s.notes.slice().reverse())body.append(node('p','',line(n)))
   const list=[]
+  if(s.passage&&!s.below){
+    for(const [id,completed,task,print] of [['band',s.concert,482,811],['train',s.train,483,816],['cinema',s.cinema,484,820]]){
+      if(!s.traced.includes(id))body.prepend(node('p','clue',completed?'Trace · '+line(print):line(task)))
+    }
+  }
   if(s.hint&&lines[s.hint]){
     const h=s.hints[s.hint]||0
     if(h)body.prepend(node('p','clue',line(s.hint+h-1)))
@@ -202,7 +212,8 @@ function journal(){
 }
 function heard(){
   const body=node('div'),list=[]
-  if(g.s.radioHeard)list.push(['1',98,()=>panel(96,[['esc','Back',heard]],heard,[84,85,80,81,82].map(line).join('\n\n'))],['2',99,()=>{resume();radio(()=>{})}])
+  if(g.s.radioHeard&&!broadcast)list.push(['1',98,()=>panel(96,[['esc','Back',heard]],heard,[84,85,80,81,82].map(line).join('\n\n'))],['2',99,()=>{resume();radio(null)}])
+  if(g.s.bulletin&&!broadcast)list.push(['3',987,()=>{resume();radio(null,'evening')}])
   for(const [who,words] of g.s.heard.slice().reverse()){const p=node('p');p.append(node('b','',who+'  '),words);body.append(p)}
   panel('Things I’ve heard',[...list,['esc','Back',journal]],journal,body)
 }
@@ -217,16 +228,17 @@ function prints(){
 }
 function places(){
   const s=g.s
-  const safe=!overlay&&!scene.unsafe?.(g)
+  const safe=!overlay&&!broadcast&&!scene.unsafe?.(g)
   const list=safe?s.visited.filter(id=>scenes[id]?.title&&id!==s.scene&&Sunset.reachable(g,id)).map((id,i)=>['1234567890abcdeghiklnortuvwxyz'[i],scenes[id].title,()=>go(id)]):[]
-  panel(1836,[...list,['esc',1839,resume]],resume,safe?(scene.title||'Mirella')+'  ·  '+line(1837):line(1847))
+  panel(s.inside?1854:1836,[...list,['esc',1839,resume]],resume,safe?(scene.title||'Mirella')+'  ·  '+line(1837):line(1847))
   modal.shortcut='p'
 }
 function audio(name){return new Audio(window.MEDIA?.['sound/'+name]||'sound/'+name+'.mp3')}
-function radio(done){
-  if(broadcast)return
-  const clip=audio('radio')
-  broadcast={clip,done,start:g.t}
+function radio(done,name='radio'){
+  if(broadcast?.done)return
+  broadcast?.clip.pause()
+  const clip=audio(name)
+  broadcast={clip,done,start:g.t,name}
   clip.volume=Sound.muted()?0:g.s.voices
   clip.play().catch(()=>{})
 }
@@ -236,10 +248,11 @@ function listen(){
   const {clip,done,start}=broadcast
   clip.volume=Sound.muted()?0:g.s.voices*(scene===scenes.bedroom?.25:1)
   const t=clip.paused?g.t-start:clip.currentTime
-  const n=t<2?77:t<4?84:t<9?85:t<16.3?80:t<25?81:82
-  captions.hidden=!!modal||(n===77?!g.s.captions:!g.s.subtitles&&!Sound.muted())
+  const evening=broadcast.name==='evening'
+  const n=evening?(t<1.45?979:t<9?985:t<14.5?981:t<22.7?982:984):t<2?77:t<4?84:t<9?85:t<16.3?80:t<25?81:82
+  captions.hidden=!!modal||(n===77||n===979?!g.s.captions:!g.s.subtitles&&!Sound.muted())
   if(captions.textContent!==line(n))captions.textContent=line(n)
-  if(clip.ended||t>=30){clip.pause();broadcast=null;captions.hidden=true;done()}
+  if(clip.ended||(clip.paused&&t>=(evening?27.55:30))){clip.pause();broadcast=null;captions.hidden=true;done?.()}
 }
 function start(s){
   modal=overlay=null;keys.clear();Sound.start()
@@ -260,6 +273,16 @@ function key(e){
   if(e.target.tagName==='INPUT'&&!['Escape','m','M'].includes(e.key))return
   const k=e.key==='Escape'?'esc':e.key.toLowerCase()
   if(k==='tab')return
+  if(modal?.body){
+    const reading=layer.querySelector('.reading')
+    if(reading&&['pageup','pagedown','home','end'].includes(k)){
+      e.preventDefault()
+      if(k==='home'||k==='end')reading.scrollTop=k==='end'?reading.scrollHeight:0
+      else reading.scrollTop+=(k==='pageup'?-1:1)*reading.clientHeight*.86
+      return
+    }
+    if(e.target===reading&&['arrowup','arrowdown',' '].includes(k))return
+  }
   if(k==='enter'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return
   e.preventDefault()
   if(e.repeat)return
@@ -281,7 +304,7 @@ function key(e){
   if(k==='j')journal()
   if(k==='p'&&g.s.started)places()
 }
-const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say,choose,line,refresh,save,music,sound:Sound,ping,t:0,dt:0,broadcast:radio,skipRadio(){if(broadcast){const {clip,done}=broadcast;clip.pause();broadcast=null;captions.hidden=true;done()}},
+const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say,choose,line,refresh,save,music,sound:Sound,ping,t:0,dt:0,broadcast:radio,skipRadio(){if(broadcast){const {clip,done}=broadcast;clip.pause();broadcast=null;captions.hidden=true;done?.()}},
   get busy(){return !!(modal||overlay)},get overlay(){return overlay},
   show(o){keys.clear();overlay=o;refresh()},close(){overlay=null;refresh()},
   trace:id=>Sunset.trace(g,id),mainGoal:()=>Sunset.mainGoal(g),
@@ -299,6 +322,10 @@ screen.onpointerdown=e=>{
   moved=false;screen.setPointerCapture(e.pointerId)
 }
 screen.onpointermove=e=>{
+  if(!modal&&playing&&scene.hover){
+    const r=screen.getBoundingClientRect()
+    scene.hover(g,(e.clientX-r.x)*width/r.width,(e.clientY-r.y)*height/r.height)
+  }
   if(!swipe||modal||!playing)return
   const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
   if(!moved&&Math.hypot(dx,dy)<5)return

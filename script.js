@@ -1,5 +1,5 @@
 'use strict'
-window.Sunset = {act:1,scenes:{},lines:{
+window.Sunset = {act:2,scenes:{},lines:{
  "20": [
   "Caption",
   "[Gulls outside. Dishes clink in the kitchen below.]"
@@ -2240,6 +2240,762 @@ window.Sunset = {act:1,scenes:{},lines:{
   "Nina",
   "…Can you see me?"
  ],
+ "904": [
+  "Prompt",
+  "Wave"
+ ],
+ "906": [
+  "Prompt",
+  "Knock on the glass"
+ ],
+ "908": [
+  "Caption",
+  "[Three taps from below.]"
+ ],
+ "909": [
+  "Nina",
+  "I used to do that in bed. When I couldn’t sleep."
+ ],
+ "910": [
+  "Prompt",
+  "Put my palm on the glass"
+ ],
+ "912": [
+  "Prompt",
+  "Finish the sign"
+ ],
+ "913": [
+  "Nina",
+  "Mamma?"
+ ],
+ "915": [
+  "Prompt",
+  "Stand up"
+ ],
+ "918": [
+  "Nina",
+  "I’m eleven."
+ ],
+ "920": [
+  "Prompt",
+  "Sit with her"
+ ],
+ "921": [
+  "Prompt",
+  "Show her the kitchen door"
+ ],
+ "923": [
+  "Nina",
+  "Hang on. I’ll come down and let you out."
+ ],
+ "925": [
+  "Objective",
+  "Help Mamma open the kitchen"
+ ],
+ "929": [
+  "Prompt",
+  "Rock the pin back"
+ ],
+ "930": [
+  "Caption",
+  "[The bolt ticks against its keeper.]"
+ ],
+ "932": [
+  "Nina",
+  "That was you. Do it again."
+ ],
+ "934": [
+  "Prompt",
+  "Look along the window"
+ ],
+ "936": [
+  "Prompt",
+  "Fold the drying rack"
+ ],
+ "937": [
+  "Controls",
+  "← Open flat     → Fold the right wing back     F Leave it"
+ ],
+ "939": [
+  "Prompt",
+  "Slide the terrace lamp"
+ ],
+ "940": [
+  "Controls",
+  "↑ Closer to the rack     ↓ Farther away     F Park the lamp"
+ ],
+ "942": [
+  "Prompt",
+  "Pull the red cord"
+ ],
+ "943": [
+  "Controls",
+  "← Toward the girls     → Toward the door     F Tie off"
+ ],
+ "945": [
+  "Prompt",
+  "Give Mamma the signal"
+ ],
+ "951": [
+  "Nina",
+  "She can’t get from the stove to the first girl."
+ ],
+ "952": [
+  "Nina",
+  "There’s light between their sleeves. Just a thread of it."
+ ],
+ "953": [
+  "Nina",
+  "I’ve lost the last one round the pantry door."
+ ],
+ "954": [
+  "Nina",
+  "Keep your hand there. I’ll bring the loop to you."
+ ],
+ "958": [
+  "Caption",
+  "[The kitchen bolt slides back. A door swings open.]"
+ ],
+ "959": [
+  "Nina",
+  "It’s open! Stay right there!"
+ ],
+ "960": [
+  "Prompt",
+  "Run down the back stairs"
+ ],
+ "961": [
+  "Exit",
+  "Go into the kitchen"
+ ],
+ "963": [
+  "Prompt",
+  "Take her hand"
+ ],
+ "965": [
+  "Nina",
+  "I thought you were in here."
+ ],
+ "967": [
+  "Prompt",
+  "Follow the light"
+ ],
+ "969": [
+  "Nina",
+  "Where’s Nonna?"
+ ],
+ "970": [
+  "Objective",
+  "Find out where Nonna went"
+ ],
+ "974": [
+  "Prompt",
+  "Look up at the lookout"
+ ],
+ "975": [
+  "Nina",
+  "That bun sticking up over the lamp… Nonna! What’s she doing up there?"
+ ],
+ "977": [
+  "Nina",
+  "She’s taken the spare lens up to the lookout. Nonna, you said you’d stay here!"
+ ],
+ "978": [
+  "Prompt",
+  "Switch on the radio"
+ ],
+ "979": [
+  "Caption",
+  "[A burst of static. Two notes of the Radio Mirella fanfare.]"
+ ],
+ "980": [
+  "Radio",
+  "Qui Radio Mirella! A word from the upper station, while the procession catches its breath."
+ ],
+ "981": [
+  "Radio",
+  "Signora Rosa Bellini would like her granddaughter Nina to stay at home."
+ ],
+ "982": [
+  "Radio",
+  "Nina, if you’re listening, your grandmother is quite safe here at the lookout. She says to eat the bread."
+ ],
+ "984": [
+  "Radio",
+  "All of it, Signora? That’s a good-sized loaf."
+ ],
+ "985": [
+  "Subtitle",
+  "This is Radio Mirella! A word from the upper station, while the procession catches its breath."
+ ],
+ "987": [
+  "Notebook",
+  "A message from the upper station"
+ ],
+ "988": [
+  "Prompt",
+  "Take some bread"
+ ],
+ "990": [
+  "Nina",
+  "One for the walk."
+ ],
+ "992": [
+  "Objective",
+  "Find Nonna at the upper lookout"
+ ],
+ "993": [
+  "Exit",
+  "Take the procession steps"
+ ],
+ "994": [
+  "Exit",
+  "Ride the funicular"
+ ],
+ "999": [
+  "Nina",
+  "You locked me out."
+ ],
+ "1000": [
+  "Rosa",
+  "I left you a message."
+ ],
+ "1001": [
+  "Nina",
+  "I know. Half of Mirella knows."
+ ],
+ "1003": [
+  "Nina",
+  "Where? On the inside of the door?"
+ ],
+ "1004": [
+  "Rosa",
+  "Oh, love. You came looking for me."
+ ],
+ "1005": [
+  "Nina",
+  "I saw her, Nonna."
+ ],
+ "1007": [
+  "Nina",
+  "She knew how old I was."
+ ],
+ "1008": [
+  "Rosa",
+  "Did she?"
+ ],
+ "1009": [
+  "Nina",
+  "She counted on her hands. She ran out of fingers."
+ ],
+ "1012": [
+  "Reply 1",
+  "Why did you leave?"
+ ],
+ "1013": [
+  "Rosa",
+  "I was cutting an onion and another knife came down beside mine. I nearly took my thumb off."
+ ],
+ "1014": [
+  "Rosa",
+  "Then your mamma pointed up here. I wanted to get her back before you came home."
+ ],
+ "1015": [
+  "Reply 2",
+  "Were you going to go after her without me?"
+ ],
+ "1016": [
+  "Rosa",
+  "Yes."
+ ],
+ "1017": [
+  "Nina",
+  "And if you got stuck too?"
+ ],
+ "1018": [
+  "Rosa",
+  "I know. I got halfway up those steps and had to sit down."
+ ],
+ "1020": [
+  "Rosa",
+  "I locked you out so you wouldn’t follow her up here. Then I came running straight up here myself."
+ ],
+ "1021": [
+  "Nina",
+  "You’ll have to do the other shoe now."
+ ],
+ "1023": [
+  "Rosa",
+  "I bring this lens up here every summer. Six evenings, shining it out at that tower like an idiot."
+ ],
+ "1024": [
+  "Nina",
+  "What happened this time?"
+ ],
+ "1026": [
+  "Rosa",
+  "She saw me."
+ ],
+ "1027": [
+  "Caption",
+  "[Three soft ticks inside the lamp.]"
+ ],
+ "1031": [
+  "Prompt",
+  "Try the door"
+ ],
+ "1032": [
+  "Nina",
+  "No handle on our side."
+ ],
+ "1033": [
+  "Rosa",
+  "They took it off after the goats got in. Twice."
+ ],
+ "1034": [
+  "Prompt",
+  "Swing the signal lens"
+ ],
+ "1035": [
+  "Controls",
+  "← Face the door     → Face the side wall     F Set the lens"
+ ],
+ "1037": [
+  "Prompt",
+  "Look between the shadows"
+ ],
+ "1038": [
+  "Nina",
+  "I can see the ring from here. There’s a whole other shadow in front of it."
+ ],
+ "1039": [
+  "Prompt",
+  "Slide the work lamp"
+ ],
+ "1040": [
+  "Controls",
+  "↑ Closer to the door     ↓ Farther back     ← → Aim     F Park the lamp"
+ ],
+ "1042": [
+  "Prompt",
+  "Try the ring"
+ ],
+ "1044": [
+  "Nina",
+  "That’s as tall as I get, Nonna."
+ ],
+ "1045": [
+  "Nina",
+  "My fingers keep bumping into the shutter."
+ ],
+ "1046": [
+  "Nina",
+  "Oh. I’ve gone and rubbed out the bit I need to hold."
+ ],
+ "1048": [
+  "Controls",
+  "← Slide the bolt     → Slide it back     F Let go"
+ ],
+ "1050": [
+  "Caption",
+  "[A bolt scrapes. Wood creaks against the case.]"
+ ],
+ "1051": [
+  "Prompt",
+  "Push the door open"
+ ],
+ "1053": [
+  "Nina",
+  "Is that it?"
+ ],
+ "1054": [
+  "Prompt",
+  "Knock on the plaster"
+ ],
+ "1055": [
+  "Caption",
+  "[Two knuckles on solid plaster.]"
+ ],
+ "1059": [
+  "Caption",
+  "[The crowd on the harbor wall cheers.]"
+ ],
+ "1060": [
+  "Rosa",
+  "Look at the water, Nina. They’ve touched."
+ ],
+ "1061": [
+  "Prompt",
+  "Step to one side"
+ ],
+ "1063": [
+  "Nina",
+  "Nonna… the town underneath. It’s actually here. Move your hand a second."
+ ],
+ "1064": [
+  "Rosa",
+  "Which one?"
+ ],
+ "1065": [
+  "Nina",
+  "The one on my shoulder. I want to see if I can reach that peg."
+ ],
+ "1066": [
+  "Prompt",
+  "Take a peg off the line"
+ ],
+ "1068": [
+  "Rosa",
+  "Well. Somebody’s going to have to wash that again."
+ ],
+ "1070": [
+  "Nina",
+  "I can see the tower. It’s still across the water."
+ ],
+ "1071": [
+  "Rosa",
+  "Then we’ll find a way round."
+ ],
+ "1072": [
+  "Nina",
+  "If you’re coming, who keeps the light here?"
+ ],
+ "1074": [
+  "Rosa",
+  "I can hold it. You stay on stone. If the path runs out, you turn round. Even if you can see her."
+ ],
+ "1075": [
+  "Nina",
+  "Even if I can see her."
+ ],
+ "1077": [
+  "Objective",
+  "Find the way to Mamma on solid ground"
+ ],
+ "1078": [
+  "Prompt",
+  "Step through the wall"
+ ],
+ "1080": [
+  "Prompt",
+  "Step back to Nonna"
+ ],
+ "1081": [
+  "Rosa",
+  "Forgot something?"
+ ],
+ "1086": [
+  "Prompt",
+  "Look under the cart"
+ ],
+ "1088": [
+  "Prompt",
+  "Follow the cable"
+ ],
+ "1089": [
+  "Plaque",
+  "Pull all the way. Mind your fingers."
+ ],
+ "1090": [
+  "Prompt",
+  "Take the shutter cord"
+ ],
+ "1091": [
+  "Controls",
+  "← Light the front wall     → Light the side wall     F Let go"
+ ],
+ "1093": [
+  "Nina",
+  "Oh, they’re on the same rope."
+ ],
+ "1095": [
+  "Prompt",
+  "Step onto the cart’s shadow"
+ ],
+ "1096": [
+  "Prompt",
+  "Step onto the fountain rim"
+ ],
+ "1098": [
+  "Nina",
+  "There goes my way back."
+ ],
+ "1100": [
+  "Nina",
+  "Oh, good."
+ ],
+ "1101": [
+  "Prompt",
+  "Cross to the balcony"
+ ],
+ "1103": [
+  "Caption",
+  "[A shoe scuffs on stone.]"
+ ],
+ "1104": [
+  "Objective",
+  "Reach the light across the courtyard"
+ ],
+ "1105": [
+  "Exit",
+  "Into the courtyard"
+ ],
+ "1106": [
+  "Exit",
+  "Back to the peg"
+ ],
+ "1110": [
+  "Enamel",
+  "A   B   C   D   E   F   G   H   I   J   K"
+ ],
+ "1111": [
+  "Prompt",
+  "Look across the courtyard"
+ ],
+ "1113": [
+  "Prompt",
+  "Take the shutter cord"
+ ],
+ "1114": [
+  "Controls",
+  "← Light the front wall     → Light the side wall     F Let go"
+ ],
+ "1115": [
+  "Prompt",
+  "Walk along the wall"
+ ],
+ "1116": [
+  "Prompt",
+  "Step onto the stone"
+ ],
+ "1119": [
+  "Nina",
+  "Even Pip would think twice about that one."
+ ],
+ "1120": [
+  "Nina",
+  "I’m right under it. I need to come at it from the side."
+ ],
+ "1121": [
+  "Nina",
+  "That’s up to my chin."
+ ],
+ "1125": [
+  "Nina",
+  "I could’ve picked a fig on the way up. Nonna’s still holding the lamp."
+ ],
+ "1126": [
+  "Prompt",
+  "Look back at the fig tree"
+ ],
+ "1127": [
+  "Exit",
+  "Go through the lit door"
+ ],
+ "1128": [
+  "Exit",
+  "Back to the station yard"
+ ],
+ "1130": [
+  "Prompt",
+  "Lower the return stairs"
+ ],
+ "1134": [
+  "Prompt",
+  "Lift one corner"
+ ],
+ "1136": [
+  "Nina",
+  "So this is where you were."
+ ],
+ "1137": [
+  "Prompt",
+  "Look through the opening"
+ ],
+ "1139": [
+  "Objective",
+  "Reach the high hatch above Bruno’s stall"
+ ],
+ "1140": [
+  "Prompt",
+  "Take the striped towel"
+ ],
+ "1141": [
+  "Item",
+  "Striped tea towel"
+ ],
+ "1142": [
+  "Prompt",
+  "Hang it on the low pegs"
+ ],
+ "1144": [
+  "Nina",
+  "I’ve just taken my own step away."
+ ],
+ "1145": [
+  "Prompt",
+  "Cross to the windbreak crank"
+ ],
+ "1146": [
+  "Prompt",
+  "Turn the windbreak crank"
+ ],
+ "1147": [
+  "Controls",
+  "→ Out to the chalk mark     ← Bring it home     F Let go"
+ ],
+ "1149": [
+  "Prompt",
+  "Step onto the rail’s shadow"
+ ],
+ "1150": [
+  "Prompt",
+  "Unpeg the towel from here"
+ ],
+ "1151": [
+  "Prompt",
+  "Take the traveling loop"
+ ],
+ "1152": [
+  "Controls",
+  "→ Toward the hatch     ← Toward the crank     F Stop"
+ ],
+ "1154": [
+  "Nina",
+  "There are the pegs. There’s my towel. All the way back there."
+ ],
+ "1155": [
+  "Prompt",
+  "Hang the towel on the high pegs"
+ ],
+ "1156": [
+  "Prompt",
+  "Walk across to the hatch"
+ ],
+ "1161": [
+  "Prompt",
+  "Push open the service hatch"
+ ],
+ "1162": [
+  "Bruno",
+  "Nina? Did you just roll up my windbreak from inside the wall?"
+ ],
+ "1163": [
+  "Nina",
+  "Did it move out here too?"
+ ],
+ "1164": [
+  "Bruno",
+  "Come down here and put your hand on a peach."
+ ],
+ "1166": [
+  "Bruno",
+  "Actually, don’t."
+ ],
+ "1167": [
+  "Exit",
+  "Go down to Bruno"
+ ],
+ "1168": [
+  "Exit",
+  "Into the scenery store"
+ ],
+ "1169": [
+  "Prompt",
+  "Call the rail back"
+ ],
+ "1172": [
+  "Prompt",
+  "Help Bruno with the fruit"
+ ],
+ "1174": [
+  "Bruno",
+  "That’s better. Now they’ve got my seat."
+ ],
+ "1175": [
+  "Bruno",
+  "Oh, you’ve found the other direction. Excellent."
+ ],
+ "1177": [
+  "Nina",
+  "That’s the lighthouse. Somebody’s trying to get that beam through before we lose the light."
+ ],
+ "1178": [
+  "Objective",
+  "Clear a path for the lighthouse beam"
+ ],
+ "1179": [
+  "Exit",
+  "Back up the iron steps"
+ ],
+ "1181": [
+  "Prompt",
+  "Look up at the hatch"
+ ],
+ "1185": [
+  "Prompt",
+  "Walk across the painted street’s shadow"
+ ],
+ "1186": [
+  "Prompt",
+  "Take the shutter crank"
+ ],
+ "1187": [
+  "Controls",
+  "← Close     → Open     F Let go"
+ ],
+ "1189": [
+  "Prompt",
+  "Haul on the return rope"
+ ],
+ "1190": [
+  "Controls",
+  "↑ Fold the street away     ↓ Lay it down     F Tie off"
+ ],
+ "1192": [
+  "Nina",
+  "Great. Now I’m stuck on this side."
+ ],
+ "1193": [
+  "Prompt",
+  "Raise the house"
+ ],
+ "1194": [
+  "Prompt",
+  "Lower the house"
+ ],
+ "1196": [
+  "Prompt",
+  "Climb the roof’s shadow"
+ ],
+ "1197": [
+  "Prompt",
+  "Open the little door"
+ ],
+ "1198": [
+  "Prompt",
+  "Close the little door"
+ ],
+ "1200": [
+  "Nina",
+  "Wait for me! I’m coming round your side!"
+ ],
+ "1201": [
+  "Prompt",
+  "Walk over the roof"
+ ],
+ "1203": [
+  "Caption",
+  "[A ladder rattles down against the plaster.]"
+ ],
+ "1204": [
+  "Prompt",
+  "Climb up to the mirror"
+ ],
+ "1206": [
+  "Nina",
+  "Ow!"
+ ],
  "1566": [
   "Cover",
   "Nina Bellini"
@@ -2408,6 +3164,70 @@ window.Sunset = {act:1,scenes:{},lines:{
   "Action",
   "Hold both pages up to the light"
  ],
+ "1630": [
+  "Entry",
+  "She did the little finger trick before I could. She thought I was still this high."
+ ],
+ "1632": [
+  "Entry",
+  "Mamma’s alive. She counted to eleven on her fingers before I even said it. She had to use one hand twice."
+ ],
+ "1633": [
+  "Entry",
+  "I got the paper girls to hold hands all the way across the kitchen. Mamma pulled the loop and the door opened down on the terrace."
+ ],
+ "1634": [
+  "Entry",
+  "I tried to hold her hand. All I could feel was the wall."
+ ],
+ "1637": [
+  "Entry",
+  "Luigi’s just told the whole town to make sure I eat my bread."
+ ],
+ "1638": [
+  "Entry",
+  "Nonna went up to the lookout with her red case."
+ ],
+ "1639": [
+  "Entry",
+  "She’s been trying the lighthouse lens every summer. Tonight somebody flashed a light back."
+ ],
+ "1640": [
+  "Entry",
+  "The little lamp shines through the crescent. I cut a hole in one shadow and got hold of the bolt behind it."
+ ],
+ "1641": [
+  "Entry",
+  "When the painted sun touched the other sun in the water, the plaster behind the door went on for a whole street."
+ ],
+ "1642": [
+  "Entry",
+  "My peg is on the doorpost. Nonna’s on the other side holding the light for me."
+ ],
+ "1644": [
+  "Entry",
+  "There’s one rope for both lanterns. When I pulled it from the fountain, the balcony came right up beside me."
+ ],
+ "1645": [
+  "Entry",
+  "From the door I could see how far I’d come. The fig tree was over on the other side of the yard."
+ ],
+ "1649": [
+  "Entry",
+  "I stood on the other side of the wall and picked up the real tea towel. It was still damp."
+ ],
+ "1650": [
+  "Entry",
+  "That long loop goes with the rail. I brought the towel along and hung it up again at the hatch."
+ ],
+ "1651": [
+  "Entry",
+  "I turned the crank down here and Bruno’s peaches got hot upstairs."
+ ],
+ "1652": [
+  "Entry",
+  "I opened the little door under the stairs. The light got through and I could still walk back over it."
+ ],
  "1676": [
   "Clue",
   "Nonna called from downstairs."
@@ -2563,6 +3383,126 @@ window.Sunset = {act:1,scenes:{},lines:{
  "1728": [
   "Solution",
   "Take the back stairs to the roof garden. Look through the skylight at the knife, then at the wall."
+ ],
+ "1734": [
+  "Clue",
+  "Nonna showed me something at the table that a girl in the pageant wouldn’t know."
+ ],
+ "1735": [
+  "Clue",
+  "I need to put my hand where she can see it."
+ ],
+ "1736": [
+  "Solution",
+  "Put a palm on the glass. Finish the sign with the little finger. Stand up, then show her the kitchen door."
+ ],
+ "1738": [
+  "Clue",
+  "The bolt moved when she touched its shadow. What stopped her getting a proper grip?"
+ ],
+ "1739": [
+  "Clue",
+  "Can the two rows of paper girls hold hands in the shadow, all the way from the stove to the loop?"
+ ],
+ "1740": [
+  "Solution",
+  "Fold the right wing back until the middle sleeves overlap. Slide the lamp closer until the left hand touches the stove rail. If the last girl disappears, back up. Pull the red loop to her hand, tie it off and signal Mamma."
+ ],
+ "1742": [
+  "Clue",
+  "The beam comes through the red pane. I can see it from the kitchen."
+ ],
+ "1743": [
+  "Clue",
+  "Somebody’s up on the hill. I can see the light through the high window."
+ ],
+ "1744": [
+  "Solution",
+  "Follow the beam. Look up at the lookout or switch on the radio. Take the procession steps from the piazza to the upper arch. Speak to Nonna."
+ ],
+ "1746": [
+  "Clue",
+  "From the side I can see two shadows. The one I want is behind the shutter."
+ ],
+ "1747": [
+  "Clue",
+  "The bright crescent makes a hole. I still need something dark to get my fingers round."
+ ],
+ "1748": [
+  "Solution",
+  "Swing the lens toward the side wall. Slide the work lamp back. Aim the thin crescent across the bolt’s neck, keeping the eye dark. Take the ring and slide the bolt left. Push the door."
+ ],
+ "1750": [
+  "Clue",
+  "Those little blue stitches go all the way round the plaster."
+ ],
+ "1751": [
+  "Clue",
+  "What goes past the edge if I step sideways?"
+ ],
+ "1752": [
+  "Solution",
+  "Knock on the plaster. Watch the two suns touch. Step sideways and take a peg. When you’re ready, walk through the wall."
+ ],
+ "1756": [
+  "Clue",
+  "I can see both shutters moving when I pull one cord."
+ ],
+ "1757": [
+  "Clue",
+  "The fountain is in reach of both shadows. I could stop there."
+ ],
+ "1758": [
+  "Solution",
+  "Light the front wall. Cross from the cart to the fountain. Stand on the rim and pull all the way to light the side wall. Cross to the balcony."
+ ],
+ "1760": [
+  "Clue",
+  "If I stood in the doorway and looked out, which stone could I possibly step onto?"
+ ],
+ "1761": [
+  "Clue",
+  "I’ll have to go higher than the door. Try coming down from the roof."
+ ],
+ "1762": [
+  "Solution",
+  "From A, light the side wall and walk to D, I and C. Light the front and cross to H and B. Light the side to reach J. Light the front and come down to K. Lower the return stairs."
+ ],
+ "1765": [
+  "Clue",
+  "I still need the step somebody made me this morning."
+ ],
+ "1766": [
+  "Clue",
+  "What moves with that wooden cat?"
+ ],
+ "1767": [
+  "Solution",
+  "Leave the towel on the low pegs. Cross to the crank. Turn it to the chalk mark. Stand on the rail’s shadow and take the towel."
+ ],
+ "1769": [
+  "Clue",
+  "There are two more pegs up there. I’ve only got one towel."
+ ],
+ "1770": [
+  "Clue",
+  "The loop travels with the rail. I can use it to go back if I’ve forgotten something."
+ ],
+ "1771": [
+  "Solution",
+  "Ride back to the crank if necessary. From the rail, unpeg the low towel. Pull the traveling loop toward the hatch. Hang the towel high and cross its shadow. Push the hatch open."
+ ],
+ "1773": [
+  "Clue",
+  "If I fold the whole street away, what am I walking back on?"
+ ],
+ "1774": [
+  "Clue",
+  "The light hits the house below the steps. Does the whole house have to move?"
+ ],
+ "1775": [
+  "Solution",
+  "Lay the street down. Cross to the crank. Raise the house and climb the first steps. Open its little door. Step down, fold up the street and open the shutter. Walk up and over the roof. Climb the ladder."
  ],
  "1827": [
   "Clue",
