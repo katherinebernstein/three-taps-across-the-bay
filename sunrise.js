@@ -1,8 +1,9 @@
 ;(()=>{
 'use strict'
 const scenes=window.Sunset.scenes
+window.Sunset.recordings={33:'nonna'}
 const W=1672,H=941, clip=(x,a,b)=>Math.max(a,Math.min(b,x))
-let target, near, start, kick, walk, turn, aim, onAir, rise, scratch, song, shutters, served, showTitle
+let interior, spatial, target, near, start, kick, walk, turn, aim, onAir, rise, scratch, song, shutters, served, showTitle
 function close(g){g.p.view='';g.refresh()}
 function view(g,id){g.p.view=id;g.refresh()}
 function comment(g,id,lines,done){
@@ -13,7 +14,6 @@ function comment(g,id,lines,done){
 function call(g,done){
   if(g.p.called){done?.();return}
   g.p.called=true
-  g.rosaCall?.()
   g.say([33,34,35],done)
 }
 function down(g){
@@ -147,7 +147,9 @@ function scene(up){
   }
   function moveTo(g,spot){
     const offset=spot[3]===165?0:g.p.x<spot[0]?-50:50
-    target={x:spot[0]+offset,y:726,action:spot[3],at:spot[0]}
+    const door=spatial&&(spot[0]>1400||spot[0]===109)
+    target={x:spot[0]+(door?0:offset),y:door?625:spatial?702:726,action:spot[3],at:spot[0]}
+    if(door&&Math.abs(g.p.x-spot[0])>78)target={x:spot[0],y:688,then:target}
   }
   return {
     title:up?'Nina’s room':'The kitchen',
@@ -215,6 +217,12 @@ function scene(up){
         close(g)
         return
       }
+      if(spatial){
+        const hit=interior.pick(x,y,spots(g))
+        if(hit?.item)moveTo(g,hit.item)
+        else if(hit)target=hit
+        return
+      }
       const sn=Math.sin(turn),cs=Math.cos(turn)
       const wallX=(x-836-323*sn)/cs+836,wallY=y-(wallX-836)*sn*.133
       const dx=x-836-323*sn, dz=(y-646)/.26
@@ -246,10 +254,10 @@ function scene(up){
           turn+=s.reduced?aim-turn:(aim-turn)*(1-Math.exp(-dt*11))
           if(dx||dy)target=null
           if(target){
-            dx=target.x-p.x;dy=target.y-p.y
+            dx=target.x-p.x;dy=(target.y-p.y)*(spatial?5:1)
             if(Math.hypot(dx,dy)<Math.max(1,dt*405)){
               const here=target
-              target=null
+              target=here.then||null
               p.x=here.x;p.y=here.y;dx=dy=0
               if(here.at){
                 p.dir=Math.sign(here.at-p.x)||p.dir
@@ -264,14 +272,16 @@ function scene(up){
           }
           if(dx||dy){
             const v=dt*405/Math.hypot(dx,dy)
-            const x=clip(p.x+dx*v,75,1580),y=clip(p.y+dy*v,682,784)
+            const x=clip(p.x+dx*v,75,1580)
+            const entrance=spatial&&(x>1400||!up&&x<165)
+            const y=clip(p.y+dy*v/(spatial?5:1),entrance?625:682,784)
             if(Math.abs(dx)>0.05)p.dir=Math.sign(dx)
             if(p.x!==x||p.y!==y){g.sound.step?.(false);walk=true}
             p.x=x;p.y=y
           }
           const action=nearest(g)[0]
           if(action!==near){near=action;g.refresh()}
-          if(up&&!p.called&&p.x>1330&&!g.busy)call(g)
+          if(up&&!p.called&&p.x>1330&&!target&&!g.busy)call(g)
           if(!up&&s.broadcastDone&&!p.hello&&!g.busy&&(Math.abs(p.x-761)<94||Math.abs(p.x-1008)<115||p.x>1350)){
             target=null;greet(g)
           }
@@ -341,6 +351,18 @@ function plate(x,y,s,ship){
 function paint(g,up,spots){
   c=g.c
   const {p,s,t}=g, z=s.reduced?0:t,age=t-start
+  if(interior===undefined)interior=Platform.interior?.()??null
+  const opening=p.open?(s.reduced?1:clip((g.t-shutters)*2.4,0,1)):0
+  const waking=up&&!p.awake?1:up&&!s.reduced?clip(1-(t-rise)*1.35,0,1):0
+  spatial=interior?.draw(g,up,z,spots,turn,walk,opening,waking,served,kick)
+  if(spatial){
+    const veil=c.createRadialGradient(836,427,392,836,441,1020)
+    veil.addColorStop(0,'#37133800');veil.addColorStop(1,'#280f3277')
+    rect(0,0,W,H,veil)
+    if(up&&!p.awake&&!s.reduced)rect(0,0,W,H,'rgba(22,8,34,'+clip(1.2-age*.5,0,1)+')')
+    if(p.view&&(p.view!=='bay'||opening===1))detail(g,z)
+    return
+  }
   c.save()
   c.lineCap='round'
   if(up&&!s.reduced){
@@ -394,7 +416,7 @@ function paint(g,up,spots){
       rect(1126+i*111,157,90,345,'#0a2f3a49')
       oval(1220+22*i,428,8,10,brass)
     }
-    wood(231,345,86,101);g.crop('signal',670,164,246,408,239,353,70,84)
+    wood(231,345,86,101);g.image('ferry',239,353,70,84)
     if(!s.down)girls(g,459,199,.43,!p.kick)
     g.crop('workshop',64,213,729,342,810,433,312,214)
     g.image('rooftops',901,451,184,39)

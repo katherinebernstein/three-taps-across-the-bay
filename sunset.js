@@ -121,10 +121,22 @@ function refresh(){
     scene.refresh?.(g)
   }else actions=[]
 }
+function stopVoice(){
+  voice?.pause()
+  voice=null
+}
+function speak(entry){
+  const file=Sunset.recordings?.[entry]
+  if(!file||Sound.muted()||!g.s.voices)return
+  voice=audio(file)
+  voice.volume=g.s.voices
+  voice.play().catch(()=>{})
+}
 function say(list,done){
   keys.clear()
   let index=0
   function next(){
+    stopVoice()
     modal=null
     while(index<list.length){
       const entry=list[index++]
@@ -134,6 +146,7 @@ function say(list,done){
       if(name==='Caption')name=''
       if(name==='Radio'||name==='Subtitle')name='Radio Mirella'
       g.current=entry
+      speak(entry)
       g.s.heard.push([name,text]);if(g.s.heard.length>900)g.s.heard.shift()
       modal={story:true,title:text,name,list:[['f','Continue',next]]};refresh();return
     }
@@ -231,19 +244,20 @@ function listen(){
 function start(s){
   modal=overlay=null;keys.clear();Sound.start()
   g.s=s;playing=true
-  revision=read()?.revision||0;go(s.scene)
+  revision=s.revision??read()?.revision??0;go(s.scene)
 }
 function confirmStart(back){panel(1880,[['esc','Keep playing',back],['1','Start again',()=>start(fresh())]],back)}
 function title(){
   scene?.leave?.(g);scene=null;playing=false;overlay=null;music(null)
   $('town').hidden=true;$('hotspots').replaceChildren();$('game').classList.remove('roaming')
-  broadcast?.clip.pause();broadcast=null;captions.hidden=true;voice?.pause()
+  broadcast?.clip.pause();broadcast=null;captions.hidden=true;stopVoice()
   const s=read()
-  const list=s?[['f','Continue',()=>start(s)],['n','Start again',()=>confirmStart(title)]]:[['f','Begin',()=>start(fresh())]]
+  const list=s?[['f','Continue',()=>start(read()||fresh())],['n','Start again',()=>confirmStart(title)]]:[['f','Begin',()=>read()?title():start(fresh())]]
   panel(1878,[...list,['m',Sound.muted()?'Turn sound on':'Mute sound',()=>{Sound.mute();title()}]],null,null,'opening')
 }
 function key(e){
-  if(e.metaKey||e.altKey||e.ctrlKey||e.target.tagName==='INPUT')return
+  if(e.metaKey||e.altKey||e.ctrlKey)return
+  if(e.target.tagName==='INPUT'&&!['Escape','m','M'].includes(e.key))return
   const k=e.key==='Escape'?'esc':e.key.toLowerCase()
   if(k==='tab')return
   if(k==='enter'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return
@@ -271,7 +285,6 @@ const g=Sunset.game={s:fresh(),c,art,image,cover,crop,nina,keys,go,goal,note,say
   get busy(){return !!(modal||overlay)},get overlay(){return overlay},
   show(o){keys.clear();overlay=o;refresh()},close(){overlay=null;refresh()},
   trace:id=>Sunset.trace(g,id),mainGoal:()=>Sunset.mainGoal(g),
-  rosaCall(){if(Sunset.hasVoice){voice=audio('rosa');voice.volume=Sound.muted()?0:g.s.voices;voice.play().catch(()=>{})}},
   panel,resume,title
 }
 $('menu').onclick=pause;$('journal').onclick=journal;$('places').onclick=places

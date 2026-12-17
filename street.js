@@ -538,5 +538,4 @@ scenes.line={
     if(p.mode)type(c,836,785,g.line(p.mode==='red'?266:294),34)
   }
 }
-Sunset.hasVoice=true
 })()
